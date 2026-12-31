@@ -99,11 +99,12 @@ if(d.events && d.events.length){
 h+='<h3 style="color:red">🔴 LIVE NOW</h3>';
 h+=d.events.map(m=>'<div style="text-align:center"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b style="font-size:20px">'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"></div><div style="text-align:center"><b style="color:blue">'+m.strEvent+'</b><br>'+(m.strProgress||m.strStatus||'Live')+'</div>').join('<hr>');
 }
-let r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4328');
-let d2=await r2.json();
-if(d2.events){
+let up=[];
+for(let L of [4328,4335,4332,4480]){let r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+L);let d2=await r2.json();if(d2.events)up=up.concat(d2.events);}
+up.sort((a,b)=>new Date(a.strTimestamp||a.dateEvent)-new Date(b.strTimestamp||b.dateEvent));
+if(up.length){
 h+='<hr><h3 style="color:green">⏳ UPCOMING MATCHES</h3>';
-h+=d2.events.slice(0,20).map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><span class="cd" data-t="'+m.strTimestamp+'" style="color:red;font-weight:bold">Loading time...</span><br>'+m.strTimestamp+'</div>').join('<hr>');
+h+=up.slice(0,20).map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><span class="cd" data-t="'+m.strTimestamp+'" style="color:red;font-weight:bold">Loading time...</span><br>'+m.strTimestamp+'</div>').join('<hr>');
 }
 if(!h)h='No live matches now. Check Yesterday below 👇';
 el.innerHTML=h;
@@ -140,7 +141,7 @@ let Ls=[4328,4335,4332,4480];let all=[];
 for(let L of Ls){let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer&l='+L);let d=await r.json();if(d.events)all=all.concat(d.events);}
 let el=document.getElementById('yesterdayList');
 if(all.length==0){el.innerHTML='No yesterday results found.';return;}
-el.innerHTML=all.map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><b>'+m.strHomeTeam+'</b> '+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' <b>'+m.strAwayTeam+'</b><img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><b style="color:blue">'+m.strEvent+'</b></div><hr>').join('');
+el.innerHTML=all.map(m=>'<div style="padding:8px 4px;text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap;font-size:13px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:32px;height:32px;flex-shrink:0" onerror="this.style.display=\'none\'"><b style="white-space:nowrap">'+m.strHomeTeam+'</b><span style="white-space:nowrap">'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'</span><b style="white-space:nowrap">'+m.strAwayTeam+'</b><img src="'+(m.strAwayTeamBadge||'')+'" style="width:32px;height:32px;flex-shrink:0" onerror="this.style.display=\'none\'"></div><br><b style="color:blue;font-size:12px">'+m.strEvent+'</b></div><hr>').join('');
 } catch(e) {
 document.getElementById(
 'yesterdayList').innerHTML =
