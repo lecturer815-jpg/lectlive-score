@@ -69,7 +69,11 @@ nav button.active{color:#007bff;font-weight:bold}
 <button onclick="showPage('news',this)">📰 News</button>
 <button onclick="showPage('account',this)">👤 Account</button>
 </nav>
-
+<style>
+#newsList{background:#fff!important}
+#newsList .card{background:#fff!important;color:#000!important}
+#newsList h3,#newsList p{color:#000!important}
+</style>
 <script>
 function showPage(id,btn){
 document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
