@@ -102,7 +102,11 @@ for(let L of Ls){let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/
 let el=document.getElementById('yesterdayList');
 if(all.length==0){el.innerHTML='No yesterday results found.';return;}
 el.innerHTML=all.map(m=>'<b style="color:blue">'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'<hr>').join('');
-}catch(e){document.getElementById('yesterdayList').innerHTML='Yesterday not loading, checloadLive(); loadYesterday(); setInterval(loadLive,60000);
+} catch(e) {
+document.getElementById(
+'yesterdayList').innerHTML =
+'Yesterday not loading, check internet';
+}
   }
 loadLive();
 loadYesterday();
