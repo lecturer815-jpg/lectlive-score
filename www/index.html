@@ -33,9 +33,9 @@ nav button.active{color:#007bff;font-weight:bold}
 
 <div id="live" class="page active">
 <h2>🔴 Live Match Updates</h2>
-<div class="card">No live matches yet. Live scores will come from Firebase.</div>
+<div id="liveList" class="card">Loading live...</div>
 <h3>Yesterday's Results - Free</h3>
-<div class="card">Yesterday results will show here.</div>
+<div id="yesterdayList" class="card">Loading yesterday...</div>
 <div class="card">Goal alert: Free gets it 5 min late</div>
 </div>
 
@@ -77,6 +77,27 @@ var on=document.body.classList.contains('dark');
 document.getElementById('darkBtn').innerText=on?'☀️ Light':'🌙 Dark';
 localStorage.setItem('darkMode',on?'on':'off');
 }
+  async function loadLive(){
+try{
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/livescore.php?l=4328');
+let d=await r.json();
+let el=document.getElementById('liveList');
+if(!d.events||d.events.length==0){el.innerHTML='No live matches now. Check Yesterday below 👇';return;}
+el.innerHTML=d.events.map(m=>'<b>'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | '+(m.strProgress||m.strStatus||'Live')).join('<hr>');
+}catch(e){document.getElementById('liveList').innerHTML='No live matches now. Check Yesterday below 👇';}
+}
+async function loadYesterday(){
+try{
+let dte=new Date(); dte.setDate(dte.getDate()-1);
+let ds=dte.toISOString().slice(0,10);
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d='+ds+'&s=Soccer');
+let d=await r.json();
+let el=document.getElementById('yesterdayList');
+if(!d.events||d.events.length==0){el.innerHTML='No yesterday results found.';return;}
+el.innerHTML=d.events.slice(0,20).map(m=>'<b>'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | FT').join('<hr>');
+}catch(e){document.getElementById('yesterdayList').innerHTML='Yesterday not loading, check internet.';}
+}
+loadLive(); loadYesterday(); setInterval(loadLive,60000);
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
 </script>
 </body>
