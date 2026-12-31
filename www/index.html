@@ -79,7 +79,7 @@ localStorage.setItem('darkMode',on?'on':'off');
 }
   async function loadLive(){
 try{
-let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/livescore.php?l=4328');
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=4328');
 let d=await r.json();
 let el=document.getElementById('liveList');
 if(!d.events||d.events.length==0){el.innerHTML='No live matches now. Check Yesterday below 👇';return;}
@@ -90,7 +90,7 @@ async function loadYesterday(){
 try{
 let dte=new Date(); dte.setDate(dte.getDate()-1);
 let ds=dte.toISOString().slice(0,10);
-let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d='+ds+'&s=Soccer&l=4328');
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer&l=4328');
 let d=await r.json();
 let el=document.getElementById('yesterdayList');
 if(!d.events||d.events.length==0){el.innerHTML='No yesterday results found.';return;}
