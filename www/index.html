@@ -99,7 +99,7 @@ if(d.events && d.events.length){
 h+='<h3 style="color:red">🔴 LIVE NOW</h3>';
 h+=d.events.map(m=>'<div style="text-align:center"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b style="font-size:20px">'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"></div><div style="text-align:center"><b style="color:blue">'+m.strEvent+'</b><br>'+(m.strProgress||m.strStatus||'Live')+'</div>').join('<hr>');
 }
-let r2=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id=4328');
+let r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4328');
 let d2=await r2.json();
 if(d2.events){
 h+='<hr><h3 style="color:green">⏳ UPCOMING MATCHES</h3>';
@@ -123,7 +123,7 @@ s.textContent='⏱ Starts in '+hh+'h '+mm+'m '+ss+'s';
 });
 }
 setInterval(upd,1000);
-  async function loadLive(){
+  async function loadLive2(){
 try{
 let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=4328');
 let d=await r.json();
@@ -140,7 +140,7 @@ let Ls=[4328,4335,4332,4480];let all=[];
 for(let L of Ls){let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer&l='+L);let d=await r.json();if(d.events)all=all.concat(d.events);}
 let el=document.getElementById('yesterdayList');
 if(all.length==0){el.innerHTML='No yesterday results found.';return;}
-el.innerHTML=all.map(m=>'<b style="color:blue">'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'<hr>').join('');
+el.innerHTML=all.map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><b>'+m.strHomeTeam+'</b> '+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' <b>'+m.strAwayTeam+'</b><img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><b style="color:blue">'+m.strEvent+'</b></div><hr>').join('');
 } catch(e) {
 document.getElementById(
 'yesterdayList').innerHTML =
