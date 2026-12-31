@@ -195,7 +195,7 @@ let d=await r.json();
 let ev=d.events||[];
 let el=document.getElementById('predList');
 if(ev.length===0){el.innerHTML='No games today in API';return;}
-el.innerHTML=ev.slice(0,3).map(m=>'<div style="padding:10px;border-bottom:1px solid #eee"><b>'+m.strHomeTeam+' vs '+m.strAwayTeam+'</b><br>'+m.strLeague+'<br>'+'<b> class="predtip" Prediction: Over 1.5</b><br>'+(m.strTime||'')+'</div>').join('');
+el.innerHTML=ev.slice(0,3).map(m=>'<div style="padding:10px;border-bottom:1px solid #eee"><b>'+m.strHomeTeam+' vs '+m.strAwayTeam+'</b><br>'+m.strLeague+'<br>'+'<b class="predtip"> Prediction: Over 1.5</b><br>'+(m.strTime||'')+'</div>').join('');
   ev.slice(0,3).forEach((m,i)=>formTip(m,i));
 }catch(e){
 document.getElementById('predList').innerHTML='Not loading, check internet';
