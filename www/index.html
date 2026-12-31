@@ -47,13 +47,19 @@ nav button.active{color:#007bff;font-weight:bold}
 
 <div id="news" class="page">
 <h2>📰 News</h2>
-<div class="card">Pics and content I upload will show here live immediately.</div>
+  <style>
+#news{background:#fff;color:#111}
+#news .card{background:#f5f5f5;color:#111;border:1px solid #ddd}
+@media (prefers-color-scheme:dark){#news{background:#121212;color:#eee}#news .card{background:#1e1e1e;color:#eee;border:1px solid #333}}
+  </style>
+<div id="newsList" class="card">Loading news...</div>
 <div class="card">News alert pop-up for everyone</div>
 </div>
 
 <div id="account" class="page">
 <h2>👤 My Account</h2>
 <button class="google" onclick="alert('Google Sign-In coming with Firebase')">Sign in with Google</button>
+  <button onclick="shareApp()">📤 Share App</button>
 <div class="card">Dark mode switching is on top 🌙</div>
 </div>
 
@@ -71,6 +77,7 @@ document.getElementById(id).classList.add('active');
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 btn.classList.add('active');
 }
+  function shareApp(){var t='Check this football app! Live scores, news & predictions';var u=location.href;if(navigator.share){navigator.share({title:'Football App',text:t,url:u})}else{window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u))}}
 function toggleDark(){
 document.body.classList.toggle('dark');
 var on=document.body.classList.contains('dark');
@@ -86,8 +93,8 @@ if(!d.events||d.events.length==0){el.innerHTML='No live matches now. Check Yeste
 el.innerHTML=d.events.map(m=>'<b style="color:blue">'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | '+(m.strProgress||m.strStatus||'Live')).join('<hr>');
 }catch(e){document.getElementById('liveList').innerHTML='No live matches now. Check Yesterday below 👇';}
 }
-async function loadYesterday(){
-try{
+
+async function loadYesterday(){try{
 let dte=new Date(); dte.setDate(dte.getDate()-1);
 let ds=dte.toISOString().slice(0,10);
 let Ls=[4328,4335,4332,4480];let all=[];
@@ -95,11 +102,12 @@ for(let L of Ls){let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/
 let el=document.getElementById('yesterdayList');
 if(all.length==0){el.innerHTML='No yesterday results found.';return;}
 el.innerHTML=all.map(m=>'<b style="color:blue">'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'<hr>').join('');
-}catch(e){document.getElementById('yesterdayList').innerHTML='Yesterday not loading, check internet.';}
-}
-  async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=5');let d=await r.json();let h='<hr><b>NEWS</b><hr>';(d.articles||[]).forEach(a=>{h+='<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr>'});let v=document.createElement('div');v.innerHTML=h;document.getElementById('yesterdayList').after(v);}catch(e){}}
+}catch(e){document.getElementById('yesterdayList').innerHTML='Yesterday not loading, checloadLive(); loadYesterday(); setInterval(loadLive,60000);
+  }
+loadLive();
+loadYesterday();
+async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');let d=await r.json();let h='';(d.articles||[]).forEach(a=>{let img=a.images&&a.images[0]?a.images[0].url:'';h+='<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:8px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr></div>'});document.getElementById('newsList').innerHTML=h||'No news';}catch(e){document.getElementById('newsList').innerHTML='No news now';}}
 loadNews();
-loadLive(); loadYesterday(); setInterval(loadLive,60000);
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
 </script>
 </body>
