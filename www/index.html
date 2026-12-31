@@ -93,6 +93,40 @@ try{
 let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=4328');
 let d=await r.json();
 let el=document.getElementById('liveList');
+let h='';
+if(d.events && d.events.length){
+h+='<h3 style="color:red">🔴 LIVE NOW</h3>';
+h+=d.events.map(m=>'<div style="text-align:center"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b style="font-size:20px">'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"></div><div style="text-align:center"><b style="color:blue">'+m.strEvent+'</b><br>'+(m.strProgress||m.strStatus||'Live')+'</div>').join('<hr>');
+}
+let r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4328');
+let d2=await r2.json();
+if(d2.events){
+h+='<hr><h3 style="color:green">⏳ UPCOMING MATCHES</h3>';
+h+=d2.events.slice(0,10).map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><span class="cd" data-t="'+m.strTimestamp+'" style="color:red;font-weight:bold">Loading time...</span><br>'+m.strTimestamp+'</div>').join('<hr>');
+}
+if(!h)h='No live matches now. Check Yesterday below 👇';
+el.innerHTML=h;
+upd();
+}catch(e){
+document.getElementById('liveList').innerHTML='No live matches now. Check Yesterday below 👇';
+}
+}
+function upd(){
+document.querySelectorAll('.cd').forEach(s=>{
+let diff=new Date(s.dataset.t)-Date.now();
+if(diff<=0){s.textContent='🔴 Starting now';return;}
+let hh=Math.floor(diff/3600000);
+let mm=Math.floor(diff%3600000/60000);
+let ss=Math.floor(diff%60000/1000);
+s.textContent='⏱ Starts in '+hh+'h '+mm+'m '+ss+'s';
+});
+}
+setInterval(upd,1000);
+  async function loadLive(){
+try{
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=4328');
+let d=await r.json();
+let el=document.getElementById('liveList');
 if(!d.events||d.events.length==0){el.innerHTML='No live matches now. Check Yesterday below 👇';return;}
 el.innerHTML=d.events.map(m=>'<b style="color:blue">'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | '+(m.strProgress||m.strStatus||'Live')).join('<hr>');
 }catch(e){document.getElementById('liveList').innerHTML='No live matches now. Check Yesterday below 👇';}
