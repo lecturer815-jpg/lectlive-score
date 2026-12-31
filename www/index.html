@@ -16,6 +16,7 @@ button{cursor:pointer}
 body.dark #darkBtn{background:#333;color:#fff}
 .page{display:none}
 .page.active{display:block}
+  #pred.active{display:flex;flex-direction:column}
 .card{border:1px solid #ddd;border-radius:12px;padding:15px;margin:10px 0;background:#f9f9f9}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd}
 body.dark nav{background:#1e1e1e;border-top:1px solid #333}
@@ -39,7 +40,7 @@ nav button.active{color:#007bff;font-weight:bold}
 <div class="card">Goal alert: Free gets it 5 min late</div>
 </div>
 
-<div id="pred" class="page" style="display:flex;flex-direction:column">
+<div id="pred" class="page" style="flex-direction:column">
 <h2>🔒 Today's Predictions</h2>
   <h3>Yesterday's Won Ticket - Free</h3>
 <div id="wonList" class="card">Loading won ticket...</div>
