@@ -73,7 +73,7 @@ nav button.active{color:#007bff;font-weight:bold}
 #newsList{background:#fff!important}
 #newsList .card{background:#fff!important;color:#000!important}
 #newsList h3,#newsList p{color:#000!important}
-</style>
+h2{background:#fff!important;color:#000!important}</style> 
 <script>
 function showPage(id,btn){
 document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -102,7 +102,7 @@ let r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague
 let d2=await r2.json();
 if(d2.events){
 h+='<hr><h3 style="color:green">⏳ UPCOMING MATCHES</h3>';
-h+=d2.events.slice(0,10).map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><span class="cd" data-t="'+m.strTimestamp+'" style="color:red;font-weight:bold">Loading time...</span><br>'+m.strTimestamp+'</div>').join('<hr>');
+h+=d2.events.slice(0,20).map(m=>'<div style="text-align:center;padding:6px"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:40px;height:40px;vertical-align:middle" onerror="this.style.display=\'none\'"><br><span class="cd" data-t="'+m.strTimestamp+'" style="color:red;font-weight:bold">Loading time...</span><br>'+m.strTimestamp+'</div>').join('<hr>');
 }
 if(!h)h='No live matches now. Check Yesterday below 👇';
 el.innerHTML=h;
