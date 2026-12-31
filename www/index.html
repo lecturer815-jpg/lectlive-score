@@ -41,7 +41,22 @@ nav button.active{color:#007bff;font-weight:bold}
 
 <div id="pred" class="page">
 <h2>🔒 Today's Predictions</h2>
-<div class="card"><div class="lock">🔒</div><p>Locked. Pay first.</p><p>Payment: MTN and Airtel<br>After my verification, predictions open.</p></div>
+<div class="card">
+<div class="lock">🔒</div>
+<p><b>Locked. Pay first.</b></p>
+<p><b>How to pay:</b></p>
+<p>1. First inbox me on WhatsApp Airtel <b>0755221177</b> before you send money, for quick attention. If I am offline, wait for my reply first.</p>
+<p>2. MTN: Dial *165#, pay to <b>0789141041</b><br>Name: <b>Lukenge</b></p>
+<p>OR Airtel: Dial *185#, pay to <b>0755221177</b><br>Name: <b>Takwana Muhammed</b></p>
+<p>3. Send screenshot on WhatsApp to Airtel <b>0755221177</b></p>
+<p>4. Wait for my verification</p>
+<p>5. I will send you a code to open predictions</p>
+<p><b>Enter your code:</b></p>
+<input id="codeInput" placeholder="Enter code here" style="width:90%;padding:12px;font-size:16px;text-align:center">
+<br><br>
+<button onclick="openPred()" style="width:90%;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px">Open Predictions</button>
+<p id="codeMsg"></p>
+</div>
   <div id="predList" class="card" style="filter:blur(5px)">Loading predictions...</div>
 <div class="card">AdMob Ads here - Google pays me</div>
 </div>
@@ -153,6 +168,17 @@ loadLive();
 loadYesterday();
 async function loadPred(){try{let t=new Date().toISOString().slice(0,10);let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+t+'&s=Soccer');let d=await r.json();let Ls=[4328,4335,4332,4480];let ev=(d.events||[]).filter(x=>Ls.includes(parseInt(x.idLeague)));let h='';ev.slice(0,10).forEach(m=>{h+='<div style="text-align:center;padding:6px"><b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b><br><span style="color:green;font-weight:bold">Prediction: ?</span></div><hr>';});document.getElementById('predList').innerHTML=h||'No predictions today';}catch(e){document.getElementById('predList').innerHTML='No predictions now';}}
 loadPred();
+  function openPred(){
+let codes=['K7B9X2','M4P8L1','Z9Q3W5','R6T2Y8','H5N1K4'];
+let entered=document.getElementById('codeInput').value.trim().toUpperCase();
+let msg=document.getElementById('codeMsg');
+if(codes.includes(entered)){
+document.getElementById('predList').style.filter='none';
+msg.innerHTML='<b style="color:green">Correct! Predictions opened</b>';
+}else{
+msg.innerHTML='<b style="color:red">Wrong code. Ask owner on WhatsApp</b>';
+}
+  }
   async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');let d=await r.json();let h='';(d.articles||[]).forEach(a=>{let img=a.images&&a.images[0]?a.images[0].url:'';h+='<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:8px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr></div>'});document.getElementById('newsList').innerHTML=h||'No news';}catch(e){document.getElementById('newsList').innerHTML='No news now';}}
 loadNews();
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
