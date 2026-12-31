@@ -16,7 +16,11 @@ jobs:
           npm init -y
           npm i @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "LectLive Score" com.lectlive.score --web-dir=www
-          npx cap add android
+          npx cap add android     
+          mkdir -p assets
+          cp IMG-20261231-WA*.jpg assets/icon.png
+          npx -y @capacitor/assets generate --android --iconBackgroundColor '#052e16' --iconBackgroundColorDark '#052e16'
+          npx cap sync
           cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
