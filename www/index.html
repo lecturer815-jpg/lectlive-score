@@ -42,6 +42,7 @@ nav button.active{color:#007bff;font-weight:bold}
 <div id="pred" class="page">
 <h2>🔒 Today's Predictions</h2>
 <div class="card"><div class="lock">🔒</div><p>Locked. Pay first.</p><p>Payment: MTN and Airtel<br>After my verification, predictions open.</p></div>
+  <div id="predList" class="card" style="filter:blur(5px)">Loading predictions...</div>
 <div class="card">AdMob Ads here - Google pays me</div>
 </div>
 
@@ -150,7 +151,9 @@ document.getElementById(
   }
 loadLive();
 loadYesterday();
-async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');let d=await r.json();let h='';(d.articles||[]).forEach(a=>{let img=a.images&&a.images[0]?a.images[0].url:'';h+='<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:8px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr></div>'});document.getElementById('newsList').innerHTML=h||'No news';}catch(e){document.getElementById('newsList').innerHTML='No news now';}}
+async function loadPred(){try{let t=new Date().toISOString().slice(0,10);let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+t+'&s=Soccer');let d=await r.json();let Ls=[4328,4335,4332,4480];let ev=(d.events||[]).filter(x=>Ls.includes(parseInt(x.idLeague)));let h='';ev.slice(0,10).forEach(m=>{h+='<div style="text-align:center;padding:6px"><b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b><br><span style="color:green;font-weight:bold">Prediction: ?</span></div><hr>';});document.getElementById('predList').innerHTML=h||'No predictions today';}catch(e){document.getElementById('predList').innerHTML='No predictions now';}}
+loadPred();
+  async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');let d=await r.json();let h='';(d.articles||[]).forEach(a=>{let img=a.images&&a.images[0]?a.images[0].url:'';h+='<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:8px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr></div>'});document.getElementById('newsList').innerHTML=h||'No news';}catch(e){document.getElementById('newsList').innerHTML='No news now';}}
 loadNews();
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
 </script>
