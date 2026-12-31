@@ -77,9 +77,9 @@ document.getElementById(id).classList.add('active');
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 btn.classList.add('active');
 }
-  function shareApp(){var t='Check this football app! Live scores, news & predictions';var u=location.href;if(navigator.share){navigator.share({title:'Football App',text:t,url:u})}else{window.open('https://wa.me/?text='+encodeURIComponent(t+' '+u))}}
-function toggleDark(){
-document.body.classList.toggle('dark');
+  function shareApp(){window.open('https://wa.me/?text='+encodeURIComponent('Check this app '+location.href))}
+
+  function toggleDark(){document.body.classList.toggle('dark');
 var on=document.body.classList.contains('dark');
 document.getElementById('darkBtn').innerText=on?'☀️ Light':'🌙 Dark';
 localStorage.setItem('darkMode',on?'on':'off');
