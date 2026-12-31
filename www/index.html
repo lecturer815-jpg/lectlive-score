@@ -90,13 +90,15 @@ async function loadYesterday(){
 try{
 let dte=new Date(); dte.setDate(dte.getDate()-1);
 let ds=dte.toISOString().slice(0,10);
-let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer&l=4328');
-let d=await r.json();
+let Ls=[4328,4335,4332,4480];let all=[];
+for(let L of Ls){let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer&l='+L);let d=await r.json();if(d.events)all=all.concat(d.events);}
 let el=document.getElementById('yesterdayList');
-if(!d.events||d.events.length==0){el.innerHTML='No yesterday results found.';return;}
-el.innerHTML=d.events.slice(0,20).map(m=>'<b>'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | FT').join('<hr>');
+if(all.length==0){el.innerHTML='No yesterday results found.';return;}
+el.innerHTML=all.map(m=>'<b>'+m.strEvent+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+'<hr>').join('');
 }catch(e){document.getElementById('yesterdayList').innerHTML='Yesterday not loading, check internet.';}
 }
+  async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=5');let d=await r.json();let h='<hr><b>NEWS</b><hr>';(d.articles||[]).forEach(a=>{h+='<b>'+a.headline+'</b><br>'+(a.description||'')+'<hr>'});let v=document.createElement('div');v.innerHTML=h;document.getElementById('yesterdayList').after(v);}catch(e){}}
+loadNews();
 loadLive(); loadYesterday(); setInterval(loadLive,60000);
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
 </script>
