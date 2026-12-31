@@ -150,7 +150,7 @@ let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=4
 let d=await r.json();
 let el=document.getElementById('liveList');
 if(!d.events||d.events.length==0){el.innerHTML='No live matches now. Check Yesterday below 👇';return;}
-el.innerHTML=d.events.map(m=>'<b style="color:blue"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:20px;height:20px;vertical-align:middle" onerror="this.remove()"> '+m.strEvent+' <img src="'+(m.strAwayTeamBadge||'')+'" style="width:20px;height:20px;vertical-align:middle" onerror="this.remove()">+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | '+(m.strProgress||m.strStatus||'Live')).join('<hr>');
+el.innerHTML=d.events.map(m=>'<b style="color:blue"><img src="'+(m.strHomeTeamBadge||'')+'" style="width:20px;height:20px;vertical-align:middle" onerror="this.remove()"> '+m.strEvent+' <img src="'+(m.strAwayTeamBadge||'')+'" style="width:20px;height:20px;vertical-align:middle" onerror="this.remove()">'+'</b><br>'+(m.intHomeScore||0)+' - '+(m.intAwayScore||0)+' | '+(m.strProgress||m.strStatus||'Live')).join('<hr>');
 }catch(e){document.getElementById('liveList').innerHTML='No live matches now. Check Yesterday below 👇';}
 }
 
