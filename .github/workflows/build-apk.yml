@@ -14,7 +14,7 @@ jobs:
           node-version: '20'
       - run: |
           npm init -y
-          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications cordova-plugin-admob-google
           npx cap init "LectLive Score" com.lectlive.app --web-dir=www
           npx cap add android
           cp google-services.json android/app/google-services.json || true
@@ -33,6 +33,7 @@ jobs:
           if "com.google.gms.google-services" not in t3:
               t3=t3.rstrip()+"\napply plugin: 'com.google.gms.google-services'\n"
           p3.write_text(t3)
+          p.write_text(t.replace("</application>",' <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1304343909515368~4389445644" /> </application>'))
           PY
           npx cap sync
       - run: cd android && ./gradlew assembleDebug
