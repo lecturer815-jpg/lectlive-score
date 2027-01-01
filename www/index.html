@@ -88,6 +88,20 @@ nav button.active{color:#007bff;font-weight:bold}
 document.querySelectorAll('b').forEach(b=>{
 if(!b.textContent.includes(' vs '))return;
 let card=b.parentElement;
+if(!card||!card.textContent.includes('Starts in'))return;
+let m=card.textContent.match(/Starts in\s+(\d+)h/);
+let d=card.textContent.match(/Starts in\s+(\d+)d/);
+let hrs=d?parseInt(d[1])*24:(m?parseInt(m[1]):null);
+if(hrs===null)return;
+let target=card;
+if(card.parentElement&&card.parentElement.querySelectorAll('b').length===1&&card.parentElement.textContent.includes('Starts in'))target=card.parentElement;
+target.style.display=hrs>=24?'none':'';
+});
+},5000);
+    setInterval(()=>{
+document.querySelectorAll('b').forEach(b=>{
+if(!b.textContent.includes(' vs '))return;
+let card=b.parentElement;
 if(!card||card.dataset.liveDone)return;
 if(!card.textContent.includes('Starts in'))return;
 if(!/Starts in -|Starts in 0h 0m|Starts in 0m 0s/.test(card.textContent))return;
