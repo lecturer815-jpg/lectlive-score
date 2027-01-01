@@ -677,5 +677,15 @@ admob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:s,posit
 document.addEventListener('deviceready',showBanner,false);
 window.addEventListener('load',function(){setTimeout(showBanner,1500);setTimeout(showBanner,4000);});
   </script>
+  <script>
+var tries=0;
+var t=setInterval(function(){
+tries++;
+if(window.admob&&admob.createBanner){
+clearInterval(t);
+try{admob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:'BANNER',position:'BOTTOM_CENTER',overlap:true,isTesting:true,autoShow:true});}catch(e){alert('AdMob error: '+e);}
+}else if(tries>15){clearInterval(t);alert('AdMob plugin NOT found');}
+},1000);
+  </script>
 </body>
 </html>
