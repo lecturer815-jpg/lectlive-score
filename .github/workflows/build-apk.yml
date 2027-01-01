@@ -5,6 +5,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +34,8 @@ jobs:
           PY
           sed -i 's|</resources>|<string name="admob_app_id">ca-app-pub-1304343909515368~4389445644</string></resources>|' android/app/src/main/res/values/strings.xml
           cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: test-${{ github.run_number }}
+          name: Test APK ${{ github.run_number }}
+          files: android/app/build/outputs/apk/debug/app-debug.apk
