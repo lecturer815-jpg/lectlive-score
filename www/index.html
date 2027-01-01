@@ -107,26 +107,15 @@ async function loadFuture(){let p=document.getElementById('pred');let LG=[4328,4
     let yh2=[...document.querySelectorAll('h3')].find(e=>e.textContent.includes('Yesterday'));if(yh2)yh2.remove();let yl=document.getElementById('yesterdayList');let cl2=document.getElementById('comingList');if(yl&&cl2)cl2.after(yl);
     if(!document.getElementById('yesterdayList')){let h=document.createElement('h3');h.textContent="Yesterday's Results - Free";let d=document.createElement('div');d.id='yesterdayList';let c=document.getElementById('comingList');c.after(d);c.after(h);}
     setTimeout(()=>{
-[4328,4332,4335,4480].forEach(id=>{
-fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=2027-01-03&l=${id}`).then(r=>r.json()).then(d=>{
+let leagues=[4328,4332,4335,4480];
+['2027-01-02','2027-01-03','2027-01-04'].forEach(date=>{
+fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${date}&s=Soccer`).then(r=>r.json()).then(d=>{
 let p=document.getElementById('comingList');
-let list=(d.events||[]).filter(e=>e.dateEvent>='2027-01-02'&&e.dateEvent<='2027-01-05');
-let n=0;
-list.forEach(e=>{
+(d.events||[]).forEach(e=>{
+if(!leagues.includes(parseInt(e.idLeague)))return;
 if(p.textContent.includes(e.strHomeTeam+' vs '+e.strAwayTeam))return;
-n++;
-let hide=n>99?'display:none;':'';
-let cls=n>99?'future extra':'future';
-p.innerHTML+=`<div class="${cls}" style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000;${hide}">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div></div>`;
+p.innerHTML+=`<div style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div></div>`;
 });
-if(!document.getElementById('showAllBtn')){
-let b=document.createElement('button');
-b.id='showAllBtn';
-b.textContent='Show All Games ▼';
-b.style.cssText='display:block;margin:15px auto;padding:12px 25px;background:#e63946;color:#fff;border:none;border-radius:25px;font-size:16px';
-b.onclick=()=>{document.querySelectorAll('.extra').forEach(x=>x.style.display='block');b.textContent='Showing All Games';};
-p.appendChild(b);
-}
 })
 })
 },5000);
