@@ -100,6 +100,8 @@ target.style.display=hrs>=24?'none':'';
 },5000);
    
     setInterval(()=>{document.querySelectorAll('div').forEach(d=>{let t=d.textContent||'';let m=t.match(/Starts in\s+(\d+)h/);if(!m)return;if((t.match(/Starts in/g)||[]).length!==1)return;if(d.querySelectorAll('img').length<2)return;d.style.display=(+m[1]>=24)?'none':'';})},3000);
+   
+    function hf(){document.querySelectorAll('*').forEach(e=>{let t=(e.textContent||'').trim();if(t.length>35||!t.includes('Starts in'))return;let m=t.match(/Starts in\s+(\d+)h/);if(!m)return;let el=e;for(let i=0;i<6;i++){el=el.parentElement;if(!el)break;if(el.querySelectorAll('img').length>=2){el.style.display=(+m[1]>=24)?'none':'';break;}}})};hf();new MutationObserver(hf).observe(document.body,{childList:true,subtree:true});setInterval(hf,1000);
     setInterval(()=>{
 document.querySelectorAll('b').forEach(b=>{
 if(!b.textContent.includes(' vs '))return;
