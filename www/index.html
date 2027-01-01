@@ -107,15 +107,15 @@ async function loadFuture(){let p=document.getElementById('pred');let LG=[4328,4
     let yh2=[...document.querySelectorAll('h3')].find(e=>e.textContent.includes('Yesterday'));if(yh2)yh2.remove();let yl=document.getElementById('yesterdayList');let cl2=document.getElementById('comingList');if(yl&&cl2)cl2.after(yl);
     if(!document.getElementById('yesterdayList')){let h=document.createElement('h3');h.textContent="Yesterday's Results - Free";let d=document.createElement('div');d.id='yesterdayList';let c=document.getElementById('comingList');c.after(d);c.after(h);}
     setTimeout(()=>{
-let leagues=[4328,4332,4335,4480];
+[4328,4332,4335,4480].forEach(id=>{
 ['2027-01-02','2027-01-03','2027-01-04'].forEach(date=>{
-fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${date}&s=Soccer`).then(r=>r.json()).then(d=>{
+fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${date}&l=${id}`).then(r=>r.json()).then(d=>{
 let p=document.getElementById('comingList');
 (d.events||[]).forEach(e=>{
-if(!leagues.includes(parseInt(e.idLeague)))return;
 if(p.textContent.includes(e.strHomeTeam+' vs '+e.strAwayTeam))return;
 p.innerHTML+=`<div style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div></div>`;
 });
+})
 })
 })
 },5000);
