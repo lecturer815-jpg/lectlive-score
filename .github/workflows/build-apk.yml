@@ -14,7 +14,7 @@ jobs:
           node-version: '20'
       - run: |
           npm init -y
-          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications @capacitor-community/admob
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/push-notifications@7 @capacitor-community/admob@7
           npx cap init "LectLive Score" com.lectlive.app --web-dir=www
           npx cap add android
           cp google-services.json android/app/google-services.json || true
@@ -37,6 +37,7 @@ jobs:
           PY
           npx -y esbuild admob-main.js --bundle --minify --format=iife --outfile=www/admob-bundle.js
           npx cap sync
+          sed -i 's|</resources>|<string name="admob_app_id">ca-app-pub-1304343909515368~4389445644</string></resources>|' android/app/src/main/res/values/strings.xml
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
