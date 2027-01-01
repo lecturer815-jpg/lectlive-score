@@ -735,5 +735,37 @@ if(row.children[0]&&(st==='HT'||st==='FT'))row.children[0].textContent=st;
 }
 setInterval(loadLive,30000);loadLive();
   </script>
+  <script>
+function makeRow(e,mins,hs,as,st){
+var key=e.strHomeTeam+'|'+e.strAwayTeam;
+var box=document.getElementById('myLiveBox');if(!box)return;
+for(var i=0;i<box.children.length;i++){if(box.children[i].dataset&&box.children[i].dataset.key===key){var sc=box.children[i].children[2];if(sc){sc.children[0].textContent=hs;sc.children[1].textContent=as;}if(st==='HT'||st==='FT')box.children[i].children[0].textContent=st;return;}}
+if(box.textContent.indexOf('No live')!==-1)box.innerHTML='';
+var r=document.createElement('div');r.dataset.key=key;r.dataset.ts=parseInt(e.strTimestamp)*1000;r.style.cssText='display:flex;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #2a2a2a';
+var h='<div style="width:44px;color:#ff3b30;font-weight:bold;text-align:center">'+((st==='HT'||st==='FT')?st:mins+' min')+'</div><div style="flex:1;line-height:26px">';
+h+='<div>'+(e.strHomeTeamBadge?'<img src="'+e.strHomeTeamBadge+'" style="width:20px;height:20px;vertical-align:middle;margin-right:8px">':'')+e.strHomeTeam+'</div>';
+h+='<div>'+(e.strAwayTeamBadge?'<img src="'+e.strAwayTeamBadge+'" style="width:20px;height:20px;vertical-align:middle;margin-right:8px">':'')+e.strAwayTeam+'</div></div>';
+h+='<div style="text-align:right;line-height:26px;font-weight:bold"><div style="color:#ff3b30">'+hs+'</div><div>'+as+'</div></div><div style="opacity:.6;padding-left:8px">🔔</div>';
+r.innerHTML=h;box.appendChild(r);
+}
+function loadFour(){
+[4328,4335,4332,4331].forEach(function(lid){
+var d=new Date().toISOString().slice(0,10);
+fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+d+'&l='+lid).then(function(r){return r.json();}).then(function(j){
+(j.events||[]).forEach(function(e){
+var ts=parseInt(e.strTimestamp)*1000;if(!ts)return;
+var mins=Math.floor((Date.now()-ts)/60000);
+if(mins<-5||mins>150)return;
+makeRow(e,mins,e.intHomeScore||0,e.intAwayScore||0,e.strStatus||'');
+});
+}).catch(function(){});
+});
+}
+setInterval(loadFour,15000);loadFour();
+setInterval(function(){
+var box=document.getElementById('myLiveBox');if(!box)return;
+for(var i=0;i<box.children.length;i++){var r=box.children[i];if(r.dataset&&r.dataset.ts){var t=r.children[0].textContent;if(t!=='HT'&&t!=='FT')r.children[0].textContent=Math.max(0,Math.floor((Date.now()-r.dataset.ts)/60000))+' min';}}
+},1000);
+  </script>
 </body>
 </html>
