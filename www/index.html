@@ -98,6 +98,8 @@ if(false&&card.parentElement&&card.parentElement.querySelectorAll('b').length===
 target.style.display=hrs>=24?'none':'';
 });
 },5000);
+   
+    setInterval(()=>{document.querySelectorAll('div').forEach(d=>{let t=d.textContent||'';let m=t.match(/Starts in\s+(\d+)h/);if(!m)return;if((t.match(/Starts in/g)||[]).length!==1)return;if(d.querySelectorAll('img').length<2)return;d.style.display=(+m[1]>=24)?'none':'';})},3000);
     setInterval(()=>{
 document.querySelectorAll('b').forEach(b=>{
 if(!b.textContent.includes(' vs '))return;
