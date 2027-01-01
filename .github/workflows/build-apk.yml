@@ -1,0 +1,42 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          npm init -y
+          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+          npx cap init "LectLive Score" com.lectlive.app --web-dir=www
+          npx cap add android
+          cp google-services.json android/app/google-services.json || true
+          python3 - << 'PY'
+          import pathlib
+          p=pathlib.Path("android/app/build.gradle"); t=p.read_text()
+          t=t.replace("implementation 'androidx.appcompat:appcompat:$androidxAppCompatVersion'", "implementation 'androidx.appcompat:appcompat:$androidxAppCompatVersion'\n    implementation 'com.google.firebase:firebase-messaging:23.4.1'")
+          if "firebase-messaging" not in t:
+              t=t.replace("dependencies {", "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:23.4.1'",1)
+          p.write_text(t)
+          p2=pathlib.Path("android/build.gradle"); t2=p2.read_text()
+          if "google-services" not in t2:
+              t2=t2.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",1)
+          p2.write_text(t2)
+          p3=pathlib.Path("android/app/build.gradle"); t3=p3.read_text()
+          if "com.google.gms.google-services" not in t3:
+              t3=t3.rstrip()+"\napply plugin: 'com.google.gms.google-services'\n"
+          p3.write_text(t3)
+          PY
+          npx cap sync
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lectlive-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
