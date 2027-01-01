@@ -361,5 +361,30 @@ document.getElementById('wonList').innerHTML='No won ticket now';
 }
 loadWon();
 </script>
+  <script>
+async function loadComing(){
+let p=document.getElementById('comingList');
+if(!p)return;
+p.querySelectorAll('.future').forEach(e=>e.remove());
+let LG=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga','French Ligue 1'];
+for(let L of LG){
+try{
+let r=await(await fetch('https://www.thesportsdb.com/api/v1/json/3/search_all_leagues.php?l='+encodeURIComponent(L))).json();
+let id=(r.countrys&&r.countrys[0]&&r.countrys[0].idLeague)||(r.leagues&&r.leagues[0]&&r.leagues[0].idLeague);
+if(!id)continue;
+let t=await(await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id='+id)).json();
+let ev=t.events||[];
+ev.sort(function(a,b){return new Date(a.strTimestamp)-new Date(b.strTimestamp);});
+for(let i=0;i<Math.min(3,ev.length);i++){
+let m=ev[i];
+let tm=(m.strTimestamp||'').replace('T',' ').slice(0,16);
+p.innerHTML+='<div class="future" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0"><div style="font-size:11px;color:#888">'+m.strLeague+' '+tm+'</div><div style="font-weight:700">'+m.strEvent+'</div></div>';
+}
+}catch(e){}
+}
+}
+loadComing();
+setInterval(loadComing,60000);
+  </script>
 </body>
 </html>
