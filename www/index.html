@@ -84,6 +84,30 @@ nav button.active{color:#007bff;font-weight:bold}
   <div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6"><div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div><div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div><div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information & business</div><div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div></div>
   <button style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px" onclick="if('Notification' in window){Notification.requestPermission().then(p=>{alert(p=='granted'?'Notifications ON ✅':'Denied ❌');if(p=='granted'){new Notification('🔔 Lecturer App',{body:'Notifications ON! You will get match alerts ⚽'})}})}else{alert('Not supported')}">🔔 Enable Notifications</button>
   <script>
+    setInterval(()=>{
+document.querySelectorAll('b').forEach(b=>{
+if(!b.textContent.includes(' vs '))return;
+let card=b.parentElement;
+if(!card||card.dataset.liveDone)return;
+if(!card.textContent.includes('Starts in'))return;
+if(!/Starts in -|Starts in 0h 0m|Starts in 0m 0s/.test(card.textContent))return;
+card.dataset.liveDone=1;
+let [h,a]=b.textContent.split(' vs ').map(s=>s.trim());
+let cd=[...card.querySelectorAll('div')].find(d=>d.textContent.includes('Starts in'))||card;
+cd.innerHTML='<span style="color:red;font-weight:bold">LIVE</span>';
+let live=document.getElementById('liveList');
+if(live)live.prepend(card);
+let upd=()=>{
+[4328,4332,4335,4480].forEach(l=>{
+fetch(`https://www.thesportsdb.com/api/v1/json/123/livescore.php?l=${l}`).then(r=>r.json()).then(d=>{
+let ev=(d.events||[]).find(e=>e.strHomeTeam==h&&e.strAwayTeam==a);
+if(ev&&ev.intHomeScore!=null)cd.innerHTML=`<span style="color:red;font-weight:bold">LIVE ${ev.intHomeScore} - ${ev.intAwayScore}</span>`;
+});
+});
+};
+upd();setInterval(upd,60000);
+});
+},5000);
 let prev={},done={};
 async function checkLive(){
 if(!('Notification' in window)||Notification.permission!='granted')return;
