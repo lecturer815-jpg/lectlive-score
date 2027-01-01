@@ -642,5 +642,23 @@ add(m);
 }
 loadComing9();setInterval(loadComing9,60000);
   </script>
+  <script>
+window._sa=false;
+setInterval(function(){
+let p=document.getElementById('comingList');if(!p)return;
+let cards=p.querySelectorAll('.future');
+if(cards.length==0){window._sa=false;return;}
+if(cards.length<=3)return;
+cards.forEach(function(c,i){c.style.display=(window._sa||i<3)?'':'none';});
+let btn=document.getElementById('showAllBtn');
+if(!btn){
+btn=document.createElement('button');btn.id='showAllBtn';btn.textContent='Show All';
+btn.style.cssText='width:100%;padding:10px;margin:8px 0;background:#111;color:#fff;border:0;border-radius:12px';
+btn.onclick=function(){window._sa=!window._sa;};
+p.parentNode.insertBefore(btn,p.nextSibling);
+}
+btn.textContent=window._sa?'Show Less':'Show All';
+},1000);
+  </script>
 </body>
 </html>
