@@ -96,7 +96,10 @@ if(prev[k]&&prev[k]!=sc)new Notification('⚽ GOAL!',{body:m.strHomeTeam+' '+sc+
 if(!prev[k]&&m.strStatus&&m.strStatus!='NS')new Notification('🔔 Match Started',{body:m.strHomeTeam+' vs '+m.strAwayTeam});
 if(m.strStatus=='FT'&&!done[k]){done[k]=1;new Notification('🏁 Match Ended',{body:m.strHomeTeam+' '+sc+' '+m.strAwayTeam})}
 prev[k]=sc;});}catch(e){}}}
-setInterval(checkLive,60000);checkLive();
+setInterval(checkLive,30000);checkLive();
+    setInterval(()=>{if(typeof loadPred=='function')loadPred()},30000);
+    let sb=document.createElement('input');sb.placeholder='🔍 Search team... e.g. Everton';sb.style.cssText='width:92%;padding:12px;margin:10px;border-radius:10px;border:1px solid #ccc;font-size:16px';document.getElementById('pred').before(sb);setInterval(()=>{let q=sb.value.toLowerCase();document.querySelectorAll('#pred>div').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?'':'none')},1000);
+async function loadFuture(){let p=document.getElementById('pred');let LG=[4328,4335,4332,4480];for(let i=1;i<=2;i++){let d=new Date();d.setDate(d.getDate()+i);let ds=d.toISOString().slice(0,10);try{let data=await(await fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${ds}&s=Soccer`)).json();let ev=(data.events||[]).filter(e=>LG.includes(+e.idLeague));p.innerHTML+=ev.map(e=>`<div style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${ds}</div><div style="color:green;font-weight:bold">Prediction: ?</div></div>`).join('')}catch(err){}}}setTimeout(loadFuture,3000);setInterval(()=>setTimeout(loadFuture,3000),30000);
   </script>
 <div class="card">Dark mode switching is on top 🌙</div>
 </div>
