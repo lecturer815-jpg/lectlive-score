@@ -181,7 +181,15 @@ let eb=(b.results||b.events||[]).filter(x=>x.intHomeScore!=null).slice(0,5);
 let ga=ea.reduce((s,x)=>s+(+x.intHomeScore)+(+x.intAwayScore),0);
 let gb=eb.reduce((s,x)=>s+(+x.intHomeScore)+(+x.intAwayScore),0);
 let avg=((ga/Math.max(ea.length,1))+(gb/Math.max(eb.length,1)))/2;
-let tip=avg>=2.8?'Prediction: Over 2.5':avg>=2?'Prediction: Over 1.5':'Prediction: Under 2.5';
+function formTip(m,i){
+let h=(m.strHomeTeam||'')+' vs '+(m.strAwayTeam||'');
+let a=avg(m.strHomeTeam,m.strAwayTeam);
+let t='';
+if(a>=2.8){let x=['Over 2.5 Goals','BTTS: Yes','Over 1.5 Goals','Over 2.5 and BTTS'];t=x[i%x.length];}
+else if(a>=2){let x=['BTTS: Yes','Over 1.5 Goals','Double Chance 1X','Over 1.5 and BTTS'];t=x[i%x.length];}
+else{let x=['Under 2.5 Goals','Double Chance X2','Double Chance 1X','Under 3.5 Goals'];t=x[i%x.length];}
+return h+' : '+t;
+}
 if(ea.length==0||eb.length==0)tip='Prediction: Over 1.5';
 let el=document.querySelectorAll('.predtip')[i];
 if(el)el.textContent=tip+' (Last5 avg: '+avg.toFixed(1)+' goals)';
@@ -213,7 +221,35 @@ msg.innerHTML='<b style="color:green">Correct! Predictions opened</b>';
 msg.innerHTML='<b style="color:red">Wrong code. Ask owner on WhatsApp</b>';
 }
   }
-  async function loadNews(){try{let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');let d=await r.json();let h='';(d.articles||[]).forEach(a=>{let img=a.images&&a.images[0]?a.images[0].url:'';h+='<div class="card">'+(img?'<img src="'+img+'" style="width:100%;border-radius:8px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<hr></div>'});document.getElementById('newsList').innerHTML=h||'No news';}catch(e){document.getElementById('newsList').innerHTML='No news now';}}
+function likeNews(id){
+let L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+let liked=JSON.parse(localStorage.getItem('newsLiked')||'{}');
+if(liked[id])return;
+liked[id]=1;L[id]=(L[id]||0)+1;
+localStorage.setItem('newsLikes',JSON.stringify(L));
+localStorage.setItem('newsLiked',JSON.stringify(liked));
+let e=document.getElementById('lc-'+id);if(e)e.textContent=L[id];
+}
+async function loadNews(){
+try{
+let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');
+let d=await r.json();let h='';
+let L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+(d.articles||[]).forEach((a,i)=>{
+let id=a.headline.replace(/[^a-zA-Z0-9]/g,'').slice(0,40);
+let cnt=L[id]||0;
+h+='<div class="card">'+(a.images&&a.images[0]?'<img src="'+a.images[0].url+'" style="width:100%;border-radius:10px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<br><button onclick="likeNews(\''+id+'\')" style="background:#e91e63;color:#fff;border:0;padding:8px 14px;border-radius:20px;margin-top:8px">❤️ Like <span id="lc-'+id+'">'+cnt+'</span></button><hr></div>';
+});
+document.getElementById('newsList').innerHTML=h||'No news';
+if(d.articles&&d.articles[0]){
+let p=document.createElement('div');p.id='newsAlert';
+p.style.cssText='position:fixed;left:10px;right:10px;bottom:70px;background:#ff9800;color:#fff;padding:14px;border-radius:12px;z-index:9999';
+p.innerHTML='<b>🔔 New News!</b><br>'+d.articles[0].headline+'<br><button onclick="document.getElementById(\'newsAlert\').remove()" style="margin-top:8px;background:#fff;border:0;padding:6px 12px;border-radius:10px">Close</button>';
+document.body.appendChild(p);
+setTimeout(()=>{if(p.parentNode)p.remove();},8000);
+}
+}catch(e){document.getElementById('newsList').innerHTML='News failed to load';}
+}
 loadNews();
 if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
   async function loadWon(){
