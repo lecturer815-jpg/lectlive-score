@@ -108,7 +108,7 @@ async function loadFuture(){let p=document.getElementById('pred');let LG=[4328,4
     if(!document.getElementById('yesterdayList')){let h=document.createElement('h3');h.textContent="Yesterday's Results - Free";let d=document.createElement('div');d.id='yesterdayList';let c=document.getElementById('comingList');c.after(d);c.after(h);}
     setTimeout(()=>{
 [4328,4332,4335,4480].forEach(id=>{
-fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=${id}&s=2026-2027`).then(r=>r.json()).then(d=>{
+fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=2027-01-03&l=${id}`).then(r=>r.json()).then(d=>{
 let p=document.getElementById('comingList');
 let list=(d.events||[]).filter(e=>e.dateEvent>='2027-01-02'&&e.dateEvent<='2027-01-05');
 let n=0;
