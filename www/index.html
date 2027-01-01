@@ -94,7 +94,7 @@ let d=card.textContent.match(/Starts in\s+(\d+)d/);
 let hrs=d?parseInt(d[1])*24:(m?parseInt(m[1]):null);
 if(hrs===null)return;
 let target=card;
-if(card.parentElement&&card.parentElement.querySelectorAll('b').length===1&&card.parentElement.textContent.includes('Starts in'))target=card.parentElement;
+if(false&&card.parentElement&&card.parentElement.querySelectorAll('b').length===1&&card.parentElement.textContent.includes('Starts in'))target=card.parentElement;
 target.style.display=hrs>=24?'none':'';
 });
 },5000);
