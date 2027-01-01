@@ -683,5 +683,6 @@ window.addEventListener('load',function(){setTimeout(showBanner,1500);setTimeout
 import {AdMob,BannerAdSize,BannerAdPosition} from '@capacitor-community/admob';
 try{await AdMob.initialize({requestTrackingAuthorization:true});await AdMob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:BannerAdSize.BANNER,position:BannerAdPosition.BOTTOM_CENTER,isTesting:true});}catch(e){alert('AdMob err '+e);}
 </script>
+  <script src="admob-bundle.js"></script>
 </body>
 </html>
