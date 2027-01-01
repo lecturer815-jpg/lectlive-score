@@ -114,32 +114,14 @@ dates.forEach(date=>{
 fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${date}&l=${id}`).then(r=>r.json()).then(d=>{
 let p=document.getElementById('comingList');
 (d.events||[]).forEach(e=>{
-if(p.textContent.includes(e.strHomeTeam+' vs '+e.strAwayTeam))return;
 let t=new Date(e.dateEvent+'T'+(e.strTime||'00:00:00'));
-let diff=t-new Date();
-let status='';
-if(diff<=0 && e.intHomeScore!=null) status=`<div style="color:red;font-weight:bold">LIVE ${e.intHomeScore} - ${e.intAwayScore}</div>`;
-else if(diff<=0) status=`<div style="color:red;font-weight:bold">LIVE</div>`;
-else if(diff<=86400000) status=`<div class="cd" data-t="${t}" data-l="${id}" data-h="${e.strHomeTeam}" data-a="${e.strAwayTeam}" style="color:green;font-weight:bold">Starts in ...</div>`;
-p.innerHTML+=`<div style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div>${status}</div>`;
+if(t-new Date()<=86400000)return;
+if(p.textContent.includes(e.strHomeTeam+' vs '+e.strAwayTeam))return;
+p.innerHTML+=`<div style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div></div>`;
 });
 })
 })
 })
-setInterval(()=>{
-document.querySelectorAll('.cd').forEach(el=>{
-let t=new Date(el.dataset.t),diff=t-new Date();
-if(diff>0){let h=Math.floor(diff/3600000),m=Math.floor(diff%3600000/60000);el.textContent=`Starts in ${h}h ${m}m`;}
-else{
-el.style.color='red';el.textContent='LIVE';
-let today=new Date().toISOString().slice(0,10);
-fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${today}&l=${el.dataset.l}`).then(r=>r.json()).then(d=>{
-let ev=(d.events||[]).find(x=>x.strHomeTeam==el.dataset.h&&x.strAwayTeam==el.dataset.a);
-if(ev&&ev.intHomeScore!=null)el.textContent=`LIVE ${ev.intHomeScore} - ${ev.intAwayScore}`;
-});
-}
-});
-},30000);
 },5000);
   </script>
 <div class="card">Dark mode switching is on top 🌙</div>
