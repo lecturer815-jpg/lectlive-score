@@ -190,7 +190,7 @@ else if(a>=2){let x=['BTTS: Yes','Over 1.5 Goals','Double Chance 1X','Over 1.5 a
 else{let x=['Under 2.5 Goals','Double Chance X2','Double Chance 1X','Under 3.5 Goals'];t=x[i%x.length];}
 return h+' : '+t;
 }
-if(ea.length==0||eb.length==0)tip='Prediction: Over 1.5';
+if(ea.length==0||eb.length==0)tip='Prediction: '+['Over 1.5 Goals','Over 2.5 Goals','BTTS: Yes','Double Chance 1X','Over 1.5 and BTTS'][i%5];
 let el=document.querySelectorAll('.predtip')[i];
 if(el)el.textContent=tip+' (Last5 avg: '+avg.toFixed(1)+' goals)';
 }catch(e){}
