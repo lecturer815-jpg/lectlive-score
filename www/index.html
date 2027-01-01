@@ -660,5 +660,12 @@ p.parentNode.insertBefore(btn,p.nextSibling);
 btn.textContent=window._sa?'Show Less':'Show All';
 },1000);
   </script>
+  <script>
+document.addEventListener('deviceready',function(){
+if(!window.admob)return;
+admob.banner.config({id:'ca-app-pub-1304343909515368/2397852916',isTesting:true,size:admob.constants.AD_SIZE.BANNER,position:admob.constants.AD_POSITION.BOTTOM_CENTER,overlap:false});
+admob.banner.prepare();
+});
+  </script>
 </body>
 </html>
