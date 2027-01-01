@@ -14,7 +14,7 @@ jobs:
           node-version: '20'
       - run: |
           npm init -y
-          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications cordova-plugin-admob-google
+          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications @capacitor-community/admob
           npx cap init "LectLive Score" com.lectlive.app --web-dir=www
           npx cap add android
           cp google-services.json android/app/google-services.json || true
