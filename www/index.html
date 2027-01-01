@@ -436,5 +436,30 @@ p.innerHTML+='<div class="future" style="background:#fff;border:1px solid #eee;b
 }
 loadComing3();
   </script>
+  <script>
+async function loadComing4(){
+let p=document.getElementById('comingList');
+if(!p)return;
+p.querySelectorAll('.future').forEach(e=>e.remove());
+let LG=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga','French Ligue 1','English Championship'];
+for(let d=1;d<=3;d++){
+let dt=new Date();dt.setDate(dt.getDate()+d);
+let ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+try{
+let t=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer')).json();
+let ev=t.events||[];
+ev=ev.filter(m=>LG.includes(m.strLeague));
+ev.sort(function(a,b){return new Date(a.strTimestamp)-new Date(b.strTimestamp);});
+for(let m of ev){
+let df=new Date(m.strTimestamp||(m.dateEvent+'T'+(m.strTime||'00:00:00')))-Date.now();
+if(df<=86400000)continue;
+let tm=(m.strTimestamp||'').replace('T',' ').slice(0,16);
+p.innerHTML+='<div class="future" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0;text-align:center"><div style="font-size:11px;color:#888">'+m.strLeague+' '+tm+'</div><img src="'+(m.strHomeTeamBadge||'')+'" style="width:32px;height:32px;vertical-align:middle" onerror="this.style.display=\'none\'"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:32px;height:32px;vertical-align:middle" onerror="this.style.display=\'none\'"></div>';
+}
+}catch(e){}
+}
+}
+loadComing4();
+  </script>
 </body>
 </html>
