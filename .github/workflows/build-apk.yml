@@ -35,6 +35,7 @@ jobs:
           p3.write_text(t3)
           p.write_text(t.replace("</application>",' <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1304343909515368~4389445644" /> </application>'))
           PY
+          npx -y esbuild admob-main.js --bundle --minify --format=iife --outfile=www/admob-bundle.js
           npx cap sync
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
