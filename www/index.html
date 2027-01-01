@@ -503,7 +503,7 @@ for(let d=1;d<=7;d++){
 let dt=new Date();dt.setDate(dt.getDate()+d);
 let ds=dt.toISOString().slice(0,10);
 try{
-let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d='+ds+'&s=Soccer');
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer');
 let j=await r.json();if(!j.events)continue;
 j.events.filter(ev=>LG.includes(ev.strLeague)).sort((a,b)=>new Date(a.strTimestamp)-new Date(b.strTimestamp)).forEach(ev=>{
 let df=new Date(ev.strTimestamp).getTime()-now;if(df<=86400000)return;
@@ -527,7 +527,7 @@ const IDS=[4328,4335,4332,4331];
 const now=Date.now();
 for(let id of IDS){
 try{
-let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id='+id);
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id);
 let j=await r.json();if(!j.events)continue;
 for(let ev of j.events){
 let df=new Date(ev.strTimestamp).getTime()-now;if(df<=86400000)continue;
