@@ -82,7 +82,22 @@ nav button.active{color:#007bff;font-weight:bold}
   <button style="width:100%;padding:16px;font-size:18px;border-radius:10px;background:#25D366;color:white;border:none;margin-top:10px" onclick="location.href='https://wa.me/?text='+encodeURIComponent('🔥 Lecturer App - Live football, predictions and news! Join us!')">📤 Share App</button>
   <button style="width:100%;padding:12px;font-size:16px;margin-top:10px;background:#eee;border:none;border-radius:10px" onclick="document.getElementById('priv').style.display=document.getElementById('priv').style.display=='block'?'none':'block'">🔒 Privacy Policy</button><div id="priv" style="display:none;padding:15px;background:#f9f9f9;border-radius:10px;margin-top:10px;font-size:14px;line-height:1.5;text-align:left"><b>Privacy Policy</b><br><br>We respect your privacy. This app stores your name only on your phone. We do not collect, sell or share your personal data. Football data is from public APIs. If you have questions, contact us in the app.</div>
   <div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6"><div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div><div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div><div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information & business</div><div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div></div>
-  <button style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px" onclick="if('Notification' in window){Notification.requestPermission().then(p=>alert(p=='granted'?'Notifications ON ✅':'Denied ❌'))}else{alert('Not supported on this phone')}">🔔 Enable Notifications</button>
+  <button style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px" onclick="if('Notification' in window){Notification.requestPermission().then(p=>{alert(p=='granted'?'Notifications ON ✅':'Denied ❌');if(p=='granted'){new Notification('🔔 Lecturer App',{body:'Notifications ON! You will get match alerts ⚽'})}})}else{alert('Not supported')}">🔔 Enable Notifications</button>
+  <script>
+let prev={},done={};
+async function checkLive(){
+if(!('Notification' in window)||Notification.permission!='granted')return;
+for(let L of [4328,4335,4332,4480]){
+try{
+let d=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l='+L)).json();
+(d.events||[]).forEach(m=>{
+let k=m.idEvent,sc=m.intHomeScore+'-'+m.intAwayScore;
+if(prev[k]&&prev[k]!=sc)new Notification('⚽ GOAL!',{body:m.strHomeTeam+' '+sc+' '+m.strAwayTeam});
+if(!prev[k]&&m.strStatus&&m.strStatus!='NS')new Notification('🔔 Match Started',{body:m.strHomeTeam+' vs '+m.strAwayTeam});
+if(m.strStatus=='FT'&&!done[k]){done[k]=1;new Notification('🏁 Match Ended',{body:m.strHomeTeam+' '+sc+' '+m.strAwayTeam})}
+prev[k]=sc;});}catch(e){}}}
+setInterval(checkLive,60000);checkLive();
+  </script>
 <div class="card">Dark mode switching is on top 🌙</div>
 </div>
 
