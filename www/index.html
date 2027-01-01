@@ -115,8 +115,8 @@ let n=0;
 list.forEach(e=>{
 if(p.textContent.includes(e.strHomeTeam+' vs '+e.strAwayTeam))return;
 n++;
-let hide=n>2?'display:none;':'';
-let cls=n>2?'future extra':'future';
+let hide=n>99?'display:none;':'';
+let cls=n>99?'future extra':'future';
 p.innerHTML+=`<div class="${cls}" style="background:#fff;padding:15px;margin:12px;border-radius:12px;color:#000;${hide}">${e.strHomeTeamBadge?`<img src="${e.strHomeTeamBadge}" style="width:28px;vertical-align:middle"> `:''}<b>${e.strHomeTeam} vs ${e.strAwayTeam}</b>${e.strAwayTeamBadge?` <img src="${e.strAwayTeamBadge}" style="width:28px;vertical-align:middle">`:''}<div style="color:#666;font-size:13px">${e.strLeague} • ${e.strTime} • ${e.dateEvent}</div></div>`;
 });
 if(!document.getElementById('showAllBtn')){
