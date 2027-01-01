@@ -516,7 +516,29 @@ p.appendChild(c);
 }catch(e){}
 }
 }
-loadComing5();setInterval(loadComing5,25000);
+//loadComing5();setInterval(loadComing5,25000);
+  </script>
+  <script>
+async function loadComing6(){
+let p=document.getElementById('comingList');
+if(!p){p=document.createElement('div');p.id='comingList';let h=document.createElement('h2');h.textContent='Coming Games';p.appendChild(h);document.body.appendChild(p);}
+p.querySelectorAll('.future').forEach(e=>e.remove());
+const IDS=[4328,4335,4332,4331];
+const now=Date.now();
+for(let id of IDS){
+try{
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id='+id);
+let j=await r.json();if(!j.events)continue;
+for(let ev of j.events){
+let df=new Date(ev.strTimestamp).getTime()-now;if(df<=86400000)continue;
+let c=document.createElement('div');c.className='future match-card';
+c.innerHTML='<div style="font-size:11px;opacity:.7">'+ev.strLeague+' '+ev.strTimestamp.slice(0,16).replace('T',' ')+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="display:flex;align-items:center;gap:6px"><img src="'+(ev.strHomeTeamBadge||'')+'" onerror="this.style.display=\'none\'" style="width:24px;height:24px;object-fit:contain">'+ev.strHomeTeam+'</span><span>vs</span><span style="display:flex;align-items:center;gap:6px">'+ev.strAwayTeam+'<img src="'+(ev.strAwayTeamBadge||'')+'" onerror="this.style.display=\'none\'" style="width:24px;height:24px;object-fit:contain"></span></div><div style="font-size:11px;opacity:.7;margin-top:4px">Starts in '+Math.round(df/3600000)+'h</div>';
+p.appendChild(c);break;
+}
+}catch(e){}
+}
+}
+loadComing6();setInterval(loadComing6,25000);
   </script>
 </body>
 </html>
