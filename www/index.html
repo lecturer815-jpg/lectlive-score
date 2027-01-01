@@ -582,8 +582,7 @@ for(let id of [4328,4335,4332,4331]){
 try{
 let j=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id)).json();
 if(!j.events)continue;
-let ev=j.events.find(m=>new Date(m.strTimestamp||(m.dateEvent+'T'+(m.strTime||'00:00:00')))-now>-3600000);
-if(ev)add(ev);
+for(let m of j.events.slice(0,3)){if(new Date(m.strTimestamp||(m.dateEvent+'T'+(m.strTime||'00:00:00')))-now>-3600000)add(m);}
 }catch(e){}
 }
 const LG=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga'];
