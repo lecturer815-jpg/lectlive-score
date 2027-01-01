@@ -538,7 +538,33 @@ p.appendChild(c);break;
 }catch(e){}
 }
 }
-loadComing6();setInterval(loadComing6,25000);
+//loadComing6();setInterval(loadComing6,25000);
+  </script>
+  <script>
+async function loadComing7(){
+let p=document.getElementById('comingList');
+if(!p){let h=document.createElement('h3');h.textContent='Coming Games';p=document.createElement('div');p.id='comingList';let live=document.getElementById('liveList');live.parentNode.insertBefore(h,live.nextSibling);live.parentNode.insertBefore(p,h.nextSibling);}
+p.innerHTML='';
+const LG=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga'];
+const now=Date.now();
+for(let d=0;d<=2;d++){
+let dt=new Date();dt.setDate(dt.getDate()+d);
+let ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+try{
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer');
+let j=await r.json();if(!j.events)continue;
+let ev=j.events.filter(m=>LG.includes(m.strLeague));
+ev.sort(function(a,b){return new Date(a.strTimestamp||a.dateEvent)-new Date(b.strTimestamp||b.dateEvent);});
+for(let m of ev){
+let df=new Date(m.strTimestamp||(m.dateEvent+'T'+(m.strTime||'00:00:00')))-now;
+if(df<-3600000)continue;
+let tm=(m.strTimestamp||(m.dateEvent+'T'+m.strTime)).slice(0,16).replace('T',' ');
+p.innerHTML+='<div class="future" style="background:#fff;border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0;text-align:center"><div style="font-size:11px;color:#888">'+m.strLeague+' '+tm+'</div><img src="'+(m.strHomeTeamBadge||'')+'" style="width:32px;height:32px;vertical-align:middle" onerror="this.remove()"> <b>'+m.strHomeTeam+'</b> vs <b>'+m.strAwayTeam+'</b> <img src="'+(m.strAwayTeamBadge||'')+'" style="width:32px;height:32px;vertical-align:middle" onerror="this.remove()"></div>';
+}
+}catch(e){}
+}
+}
+loadComing7();setInterval(loadComing7,25000);
   </script>
 </body>
 </html>
