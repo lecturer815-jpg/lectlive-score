@@ -678,5 +678,62 @@ document.addEventListener('deviceready',showBanner,false);
 window.addEventListener('load',function(){setTimeout(showBanner,1500);setTimeout(showBanner,4000);});
   </script>
 <script src="admob-main.js"></script>
+  <script>setInterval(()=>{
+var hs=null;
+document.querySelectorAll('*').forEach(function(e){if(!hs&&e.children.length===0&&/live (today|match)/i.test(e.textContent))hs=e;});
+if(!hs)return;
+var box=document.getElementById('myLiveBox');
+if(!box){box=document.createElement('div');box.id='myLiveBox';box.style.cssText='background:#171717;border-radius:14px;padding:8px;margin:8px 4px;color:#fff';hs.parentElement.insertAdjacentElement('afterend',box);}
+document.querySelectorAll('b').forEach(function(b){
+if(b.textContent.indexOf(' vs ')===-1)return;
+if(box.contains(b))return;
+var card=b.parentElement;var t=card.textContent;
+var dm=t.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);if(!dm)return;
+var d=new Date(dm[0]);if(isNaN(d))return;
+var mins=Math.floor((Date.now()-d)/60000);
+if(mins<-2||mins>240)return;
+var teams=b.textContent.split(' vs ');var key=teams[0].trim()+'|'+teams[1].trim();
+var row=null;for(var i=0;i<box.children.length;i++){if(box.children[i].dataset&&box.children[i].dataset.key===key)row=box.children[i];}
+if(row){row.firstChild.textContent=(mins<0?0:mins)+' min';return;}
+var imgs=card.querySelectorAll('img');
+var h='<div style="width:44px;color:#ff3b30;font-weight:bold;text-align:center">'+(mins<0?0:mins)+' min</div>';
+h+='<div style="flex:1;line-height:26px">';
+for(var j=0;j<2;j++){h+='<div>'+(imgs[j]?'<img src="'+imgs[j].src+'" style="width:20px;height:20px;vertical-align:middle;margin-right:8px">':'')+teams[j].trim()+'</div>';}
+h+='</div><div style="text-align:right;line-height:26px;font-weight:bold"><div style="color:#ff3b30">0</div><div>0</div></div><div style="opacity:.6;padding-left:8px">🔔</div>';
+if(box.textContent.indexOf('No live')!==-1)box.innerHTML='';
+var r=document.createElement('div');r.dataset.key=key;r.style.cssText='display:flex;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #2a2a2a';r.innerHTML=h;box.appendChild(r);
+});
+if(box.children.length===0)box.innerHTML='<div style="opacity:.7;padding:6px">No live matches now</div>';
+},1000);</script>
+  <script>
+function norm(s){return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function loadLive(){
+[0,1].forEach(function(add){
+var dt=new Date(Date.now()+add*86400000);
+var d=dt.toISOString().slice(0,10);
+fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+d+'&s=Soccer')
+.then(function(r){return r.json();})
+.then(function(j){
+var ev=(j&&j.events)||[];
+document.querySelectorAll('#myLiveBox > div').forEach(function(row){
+if(!row.dataset.key)return;
+var p=row.dataset.key.split('|'),a=norm(p[0]),b=norm(p[1]);
+ev.forEach(function(e){
+var h=norm(e.strHomeTeam),w=norm(e.strAwayTeam);
+if(!((h===a&&w===b)||(h===b&&w===a)))return;
+var hs=e.intHomeScore,as=e.intAwayScore;
+if(hs===null||hs===undefined)return;
+if(h!==a){var t=hs;hs=as;as=t;}
+var sc=row.children[2];
+if(sc){sc.children[0].textContent=hs;sc.children[1].textContent=as;}
+var st=e.strStatus||'';
+if(row.children[0]&&(st==='HT'||st==='FT'))row.children[0].textContent=st;
+});
+});
+}).catch(function(){});
+});
+}
+setInterval(loadLive,30000);loadLive();
+  </script>
 </body>
 </html>
