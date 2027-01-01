@@ -492,5 +492,31 @@ p.innerHTML+='<div class="future" style="background:#fff;border:1px solid #eee;b
 }
 loadComing4();
   </script>
+  <script>
+async function loadComing5(){
+let p=document.getElementById('comingList');
+if(!p){p=document.createElement('div');p.id='comingList';let h=document.createElement('h2');h.textContent='Coming Games';p.appendChild(h);document.body.appendChild(p);}
+p.querySelectorAll('.future').forEach(e=>e.remove());
+const LG=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga'];
+const now=Date.now();
+for(let d=1;d<=7;d++){
+let dt=new Date();dt.setDate(dt.getDate()+d);
+let ds=dt.toISOString().slice(0,10);
+try{
+let r=await fetch('https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d='+ds+'&s=Soccer');
+let j=await r.json();if(!j.events)continue;
+j.events.filter(ev=>LG.includes(ev.strLeague)).sort((a,b)=>new Date(a.strTimestamp)-new Date(b.strTimestamp)).forEach(ev=>{
+let df=new Date(ev.strTimestamp).getTime()-now;if(df<=86400000)return;
+let day=new Date(ev.strTimestamp).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+let tm=new Date(ev.strTimestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+let c=document.createElement('div');c.className='future match-card';
+c.innerHTML='<div style="font-size:11px;opacity:.7">'+ev.strLeague+' • '+day+' '+tm+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="display:flex;align-items:center;gap:6px"><img src="'+(ev.strHomeTeamBadge||'')+'" onerror="this.style.display=\'none\'" style="width:24px;height:24px;object-fit:contain">'+ev.strHomeTeam+'</span><span>vs</span><span style="display:flex;align-items:center;gap:6px">'+ev.strAwayTeam+'<img src="'+(ev.strAwayTeamBadge||'')+'" onerror="this.style.display=\'none\'" style="width:24px;height:24px;object-fit:contain"></span></div><div style="font-size:11px;opacity:.7;margin-top:4px">Starts in '+Math.round(df/3600000)+'h</div>';
+p.appendChild(c);
+});
+}catch(e){}
+}
+}
+loadComing5();setInterval(loadComing5,25000);
+  </script>
 </body>
 </html>
