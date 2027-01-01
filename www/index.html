@@ -667,5 +667,15 @@ admob.banner.config({id:'ca-app-pub-1304343909515368/2397852916',isTesting:true,
 admob.banner.prepare();
 });
   </script>
+  <script>
+function showBanner(){
+if(!window.admob||!admob.createBanner)return;
+var p=admob.AD_POSITION?admob.AD_POSITION.BOTTOM_CENTER:'BOTTOM_CENTER';
+var s=admob.AD_SIZE?admob.AD_SIZE.SMART_BANNER:'SMART_BANNER';
+admob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:s,position:p,overlap:false,isTesting:true,autoShow:true});
+}
+document.addEventListener('deviceready',showBanner,false);
+window.addEventListener('load',function(){setTimeout(showBanner,1500);setTimeout(showBanner,4000);});
+  </script>
 </body>
 </html>
