@@ -1,45 +1,38 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Android
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: |
-          npm init -y
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build APK
+        run: |
           npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/push-notifications@7 @capacitor-community/admob@7
-          npx cap init "LectLive Score" com.lectlive.app --web-dir=www
           npx cap add android
-          cp google-services.json android/app/google-services.json || true
+          cp index.html www/index.html
+          cp admob-main.js www/admob-main.js
+          npx cap sync
           python3 - << 'PY'
           import pathlib
-          p=pathlib.Path("android/app/build.gradle"); t=p.read_text()
-          t=t.replace("implementation 'androidx.appcompat:appcompat:$androidxAppCompatVersion'", "implementation 'androidx.appcompat:appcompat:$androidxAppCompatVersion'\n    implementation 'com.google.firebase:firebase-messaging:23.4.1'")
-          if "firebase-messaging" not in t:
-              t=t.replace("dependencies {", "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:23.4.1'",1)
-          p.write_text(t)
-          p2=pathlib.Path("android/build.gradle"); t2=p2.read_text()
-          if "google-services" not in t2:
-              t2=t2.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",1)
-          p2.write_text(t2)
-          p3=pathlib.Path("android/app/build.gradle"); t3=p3.read_text()
-          if "com.google.gms.google-services" not in t3:
-              t3=t3.rstrip()+"\napply plugin: 'com.google.gms.google-services'\n"
-          p3.write_text(t3)
-          p.write_text(t.replace("</application>",' <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1304343909515368~4389445644" /> </application>'))
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          t = p.read_text()
+          if 'APPLICATION_ID' not in t:
+              t = t.replace('</application>', '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1304343909515368~4389445644" /></application>')
+              p.write_text(t)
+          print('App ID ok')
           PY
-          npx -y esbuild admob-main.js --bundle --minify --format=iife --outfile=www/admob-bundle.js
-          npx cap sync
           sed -i 's|</resources>|<string name="admob_app_id">ca-app-pub-1304343909515368~4389445644</string></resources>|' android/app/src/main/res/values/strings.xml
-      - run: cd android && ./gradlew assembleDebug
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: lectlive-apk
+          name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
