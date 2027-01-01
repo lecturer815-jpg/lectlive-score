@@ -677,12 +677,6 @@ admob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:s,posit
 document.addEventListener('deviceready',showBanner,false);
 window.addEventListener('load',function(){setTimeout(showBanner,1500);setTimeout(showBanner,4000);});
   </script>
-  <script>
-<script type="importmap">{"imports":{"@capacitor/core":"https://cdn.jsdelivr.net/npm/@capacitor/core@7.4.0/dist/esm/index.js","@capacitor-community/admob":"https://cdn.jsdelivr.net/npm/@capacitor-community/admob@7.0.1/dist/esm/index.js"}}</script>
-<script type="module">
-import {AdMob,BannerAdSize,BannerAdPosition} from '@capacitor-community/admob';
-try{await AdMob.initialize({requestTrackingAuthorization:true});await AdMob.createBanner({adId:'ca-app-pub-1304343909515368/2397852916',adSize:BannerAdSize.BANNER,position:BannerAdPosition.BOTTOM_CENTER,isTesting:true});}catch(e){alert('AdMob err '+e);}
-</script>
-  <script src="admob-bundle.js"></script>
+<script src="admob-main.js"></script>
 </body>
 </html>
