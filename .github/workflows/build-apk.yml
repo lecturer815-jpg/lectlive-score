@@ -4,14 +4,25 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'index.html'
+      - 'capacitor.config.*'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Download project
@@ -27,12 +38,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Install dependencies
         run: npm install
 
+      - name: Check project files
+        run: |
+          ls -la
+          ls -la *.html *.json *.ts *.js 2>/dev/null || true
+          cat capacitor.config.* 2>/dev/null || true
+
       - name: Add Android platform
-        run: npx cap add android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          else
+            echo "Android folder already exists, skipping add"
+          fi
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -41,7 +64,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
