@@ -516,57 +516,77 @@ setInterval(function(){loadYesterday();loadWon();},60000);
 <script>
 (function(){
 var busy=false;
-function lt(e){
-var p=e.strProgress||e.strStatus||'LIVE';
-if(!isNaN(p))return p+String.fromCharCode(39);
-return p;
+var LEAGUES=[
+{slug:'eng.1',name:'Premier League'},
+{slug:'eng.2',name:'Championship'},
+{slug:'ita.1',name:'Italian Serie A'},
+{slug:'esp.1',name:'Spanish La Liga'},
+{slug:'ger.1',name:'German Bundesliga'},
+{slug:'fra.1',name:'French Ligue 1'},
+{slug:'uefa.champions',name:'Champions League'},
+{slug:'uefa.europa',name:'Europa League'},
+{slug:'eng.fa',name:'FA Cup'},
+{slug:'ned.1',name:'Eredivisie'}
+];
+function teamHtml(c){
+var t=c.team||{};
+var logo=t.logo||'';
+var name=t.displayName||t.shortDisplayName||t.name||'?';
+return (logo?'<img src="'+logo+'" onerror="this.style.display=\'none\'"> ':'')+name;
 }
-function renderAll(list){
-try{
-var live=list.filter(function(e){return isLive(e);});
-var ft=list.filter(function(e){return !isLive(e);});
-function groupHtml(list2,isFt){
+function renderEspn(live,finished){
+var el=document.getElementById('liveList');
+if(!el)return;
+if(!live.length&&!finished.length)return;
+function groupHtml(list,isFt){
 var groups={},order=[];
-list2.forEach(function(e){var k=e.strLeague||'Other Leagues';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(e);});
+list.forEach(function(g){if(!groups[g.league]){groups[g.league]=[];order.push(g.league);}groups[g.league].push(g);});
 return order.map(function(k){
-return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(e){
+return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(g){
 var col=isFt?'#888':'red';
-var t=isFt?'FT':lt(e);
-return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
+var t=isFt?'FT':g.clock;
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+g.homeHtml+'<br>'+g.awayHtml+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+g.homeScore+'<br>'+g.awayScore+'</div></div>';
 }).join('');
 }).join('');
 }
 var html='';
 if(live.length)html+=groupHtml(live,false);
-if(ft.length)html+=groupHtml(ft,true);
-if(html)document.getElementById('liveList').innerHTML=html;
-}catch(e){}
+if(finished.length)html+=groupHtml(finished,true);
+el.innerHTML=html;
 }
-async function updateAllLive(){
+async function updateEspn(){
 if(busy)return;
 busy=true;
 try{
-var urls=['https://www.thesportsdb.com/api/v1/json/123/livescore.php?s=Soccer'];
-LEAGUE_IDS.forEach(function(id){urls.push('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l='+id);});
-var all=[];
-for(var i=0;i<urls.length;i++){
+var live=[],finished=[];
+for(var i=0;i<LEAGUES.length;i++){
 try{
-var d=await Promise.race([fetch(urls[i]).then(function(r){return r.json();}),new Promise(function(res){setTimeout(function(){res({});},8000);})]);
-if(d&&d.events)all=all.concat(d.events);
-}catch(e){}
-}
-all=dedupe(all).filter(function(e){return hasScore(e)&&e.strStatus&&['NS','PST','CANC'].indexOf(e.strStatus)===-1;});
-all.sort(function(a,b){
-var al=isLive(a)?0:1,bl=isLive(b)?0:1;
-if(al!==bl)return al-bl;
-return (a.strLeague||'').localeCompare(b.strLeague||'');
+var lg=LEAGUES[i];
+var r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg.slug+'/scoreboard');
+var d=await r.json();
+var evs=d.events||[];
+evs.forEach(function(e){
+try{
+var comp=(e.competitions&&e.competitions[0])||{};
+var comps=comp.competitors||[];
+var home=null,away=null;
+comps.forEach(function(c){if(c.homeAway==='home')home=c;else if(c.homeAway==='away')away=c;});
+if(!home||!away)return;
+var st=(e.status&&e.status.type&&e.status.type.name)||'';
+var clock=(e.status&&e.status.displayClock)||(e.status&&e.status.type&&e.status.type.shortDetail)||'LIVE';
+var g={league:lg.name,clock:clock,homeHtml:teamHtml(home),awayHtml:teamHtml(away),homeScore:(home.score==null?'0':home.score),awayScore:(away.score==null?'0':away.score)};
+if(st==='STATUS_IN_PROGRESS')live.push(g);
+else if(st==='STATUS_FINAL')finished.push(g);
+}catch(err){}
 });
-if(all.length)renderAll(all);
+}catch(err){}
+}
+renderEspn(live,finished);
 }catch(e){}
 busy=false;
 }
-setTimeout(updateAllLive,3000);
-setInterval(updateAllLive,60000);
+setTimeout(updateEspn,2000);
+setInterval(updateEspn,20000);
 })();
 </script>
 
