@@ -49,9 +49,13 @@ body.dark .showBtn{background:#eee;color:#111}
 <div id="live" class="page active">
 <h2>🔴 Live Match Updates</h2>
 <div id="liveList" class="card">Loading live...</div>
-<h3>⏳ Upcoming Matches</h3>
+<h3>📅 Today's Games</h3>
+<div id="todayList" class="card">Loading today games...</div>
+<button id="todayBtn" class="showBtn" onclick="showMore('todayList',this)" style="display:none">Show All</button>
+<h3>⏳ Upcoming Matches (24h)</h3>
 <div id="upcomingList" class="card">Loading upcoming...</div>
-<h3>📅 Coming Games</h3>
+<button id="upcomingBtn" class="showBtn" onclick="showMore('upcomingList',this)" style="display:none">Show All</button>
+<h3>📅 Coming Games (Tomorrow + Day After)</h3>
 <div id="comingList" class="card">Loading coming...</div>
 <button id="comingBtn" class="showBtn" onclick="showMore('comingList',this)" style="display:none">Show All</button>
 <h3>Yesterday's Results - Free</h3>
@@ -121,31 +125,25 @@ var LEAGUE_IDS=[4328,4335,4332,4331,4334,4329,4337,4346,4480];
 var SHARE_URL='https://lecturer815-jpg.github.io/';
 var GOOGLE_CLIENT_ID='';
 var prevScore={},seenStart={};
-var nextCache=null,nextTime=0,yestCache=null,yestTime=0;
+var dsCache={};
 
 function dsOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dsPlus(days){var d=new Date();d.setDate(d.getDate()+days);return dsOf(d);}
 function evTime(e){if(e.strTimestamp)return new Date(e.strTimestamp);return new Date((e.dateEvent||'')+'T'+(e.strTime||'00:00:00')+'Z');}
 function badge(e,side){var s=side==='h'?e.strHomeTeamBadge:e.strAwayTeamBadge;return s?'<img src="'+s+'" onerror="this.style.display=\'none\'"> ':'';}
 function teamsHtml(e){return '<div>'+badge(e,'h')+'<b>'+e.strHomeTeam+'</b> vs <b>'+e.strAwayTeam+'</b> '+badge(e,'a')+'</div>';}
 function hasScore(e){return e.intHomeScore!==null&&e.intHomeScore!==undefined&&e.intHomeScore!=='';}
+function isLive(e){
+if(!hasScore(e)||!e.strStatus)return false;
+return ['NS','FT','AET','PEN','PST','CANC'].indexOf(e.strStatus)===-1;
+}
+function statusText(e){
+if(!e.strStatus||e.strStatus==='NS')return evTime(e).toLocaleString();
+if(e.strStatus==='FT'||e.strStatus==='AET'||e.strStatus==='PEN')return 'FT';
+return e.strProgress||e.strStatus;
+}
 function dedupe(arr){var seen={};return arr.filter(function(e){if(!e.idEvent||seen[e.idEvent])return false;seen[e.idEvent]=1;return true;});}
 
-async function fetchNextLeague(id){
-try{
-var r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id);
-var d=await r.json();
-return d.events||[];
-}catch(e){return[];}
-}
-async function getNextGames(){
-if(nextCache&&Date.now()-nextTime<60000)return nextCache;
-var all=[];
-for(var i=0;i<LEAGUE_IDS.length;i++){all=all.concat(await fetchNextLeague(LEAGUE_IDS[i]));}
-all=dedupe(all);
-all.sort(function(a,b){return evTime(a)-evTime(b);});
-nextCache=all;nextTime=Date.now();
-return all;
-}
 async function fetchLeagueDay(id,ds){
 try{
 var r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&l='+id);
@@ -153,35 +151,16 @@ var d=await r.json();
 return d.events||[];
 }catch(e){return[];}
 }
-async function getYesterdayGames(){
-if(yestCache&&Date.now()-yestTime<60000)return yestCache;
-var d=new Date();d.setDate(d.getDate()-1);
-var ds=dsOf(d),all=[];
+async function getGamesForDs(ds){
+var now=Date.now();
+var ttl=(ds===dsOf(new Date()))?20000:120000;
+var c=dsCache[ds];
+if(c&&now-c.time<ttl)return c.data;
+var all=[];
 for(var i=0;i<LEAGUE_IDS.length;i++){all=all.concat(await fetchLeagueDay(LEAGUE_IDS[i],ds));}
-all=dedupe(all).filter(hasScore);
+all=dedupe(all);
 all.sort(function(a,b){return evTime(a)-evTime(b);});
-yestCache=all;yestTime=Date.now();
-return all;
-}
-async function getLiveGames(){
-var all=[],now=Date.now();
-for(var i=0;i<LEAGUE_IDS.length;i++){
-try{
-var r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l='+LEAGUE_IDS[i]);
-var d=await r.json();
-if(d.events)all=all.concat(d.events);
-}catch(e){}
-}
-try{
-var r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+dsOf(new Date())+'&s=Soccer');
-var d2=await r2.json();
-if(d2.events)all=all.concat(d2.events);
-}catch(e){}
-all=dedupe(all).filter(function(e){
-var t=evTime(e).getTime();
-return hasScore(e)&&e.strStatus&&e.strStatus!=='NS'&&e.strStatus!=='FT'&&t<now+300000&&t>now-14400000;
-});
-all.sort(function(a,b){return evTime(b)-evTime(a);});
+dsCache[ds]={time:now,data:all};
 return all;
 }
 
@@ -210,9 +189,38 @@ el.querySelectorAll('.extra').forEach(function(x){x.style.display=open?'none':''
 el.dataset.open=open?'0':'1';
 btn.textContent=open?'Show All':'Show Less';
 }
-function setShowBtn(btnId,count){
+function renderList(listId,btnId,games,fn,emptyText){
+var el=document.getElementById(listId);
+if(!el)return;
+var open=el.dataset.open==='1';
+if(!games.length){
+el.innerHTML=emptyText;
+el.dataset.open='0';
+if(btnId)document.getElementById(btnId).style.display='none';
+return;
+}
+el.dataset.open=open?'1':'0';
+el.innerHTML=games.map(function(e,i){
+return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3&&!open?' style="display:none"':'')+'>'+fn(e)+'</div>';
+}).join('');
+if(btnId){
 var b=document.getElementById(btnId);
-if(b)b.style.display=count>3?'':'none';
+b.style.display=games.length>3?'':'none';
+b.textContent=open?'Show Less':'Show All';
+}
+}
+function gameHtml(e){
+var s='';
+if(hasScore(e)){
+s='<div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+(isLive(e)?' <span style="color:red">LIVE '+statusText(e)+'</span>':' <span class="small">FT</span>')+'</div>';
+}
+return '<div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e)+s;
+}
+function upcomingHtml(e){
+return teamsHtml(e)+'<br><span class="cd" data-t="'+evTime(e).toISOString()+'" style="color:red;font-weight:bold">Loading time...</span><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>';
+}
+function comingHtml(e){
+return '<div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e);
 }
 function upd(){
 document.querySelectorAll('.cd').forEach(function(s){
@@ -237,65 +245,82 @@ prevScore[k]=sc;
 
 async function refreshLive(){
 var now=Date.now();
-var live=await getLiveGames();
+var today=await getGamesForDs(dsPlus(0));
+var live=today.filter(isLive);
 var liveEl=document.getElementById('liveList');
 if(live.length){
 liveEl.innerHTML=live.map(function(e){
-return '<div class="match"><div style="color:red;font-weight:bold;font-size:20px">LIVE '+e.intHomeScore+' - '+e.intAwayScore+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+' • '+(e.strProgress||e.strStatus||'Live')+'</div></div>';
+return '<div class="match"><div style="color:red;font-weight:bold;font-size:20px">LIVE '+e.intHomeScore+' - '+e.intAwayScore+' • '+statusText(e)+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+'</div></div>';
 }).join('');
 }else{
-liveEl.innerHTML='No live matches now. Check Yesterday below 👇';
+liveEl.innerHTML='No live matches at the moment. All today games are below 👇';
 }
 notifyLive(live);
-var next=await getNextGames();
-var up=next.filter(function(e){var t=evTime(e).getTime();return t>now&&t<=now+86400000;});
-var upEl=document.getElementById('upcomingList');
-if(up.length){
-upEl.innerHTML=up.slice(0,20).map(function(e){
-return '<div class="match">'+teamsHtml(e)+'<br><span class="cd" data-t="'+evTime(e).toISOString()+'" style="color:red;font-weight:bold">Loading time...</span><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div></div>';
-}).join('');
-}else{
-upEl.innerHTML='No upcoming matches in next 24 hours';
-}
+renderList('todayList','todayBtn',today,gameHtml,'No games found today in top leagues');
+var tom=await getGamesForDs(dsPlus(1));
+var up=today.concat(tom).filter(function(e){
+var t=evTime(e).getTime();
+return t>now&&t<=now+86400000;
+});
+renderList('upcomingList','upcomingBtn',up,upcomingHtml,'No upcoming matches in next 24 hours');
 upd();
 }
 
 async function loadComing(){
-var now=Date.now();
-var all=(await getNextGames()).filter(function(e){return evTime(e).getTime()>now+86400000;});
-var el=document.getElementById('comingList');
-if(!all.length){el.innerHTML='No coming games found';setShowBtn('comingBtn',0);return;}
-el.dataset.open='0';
-el.innerHTML=all.map(function(e,i){
-return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3?' style="display:none"':'')+'><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e)+'</div>';
-}).join('');
-setShowBtn('comingBtn',all.length);
+var tom=await getGamesForDs(dsPlus(1));
+var dayAfter=await getGamesForDs(dsPlus(2));
+var all=tom.concat(dayAfter);
+renderList('comingList','comingBtn',all,comingHtml,'No games tomorrow and day after in top leagues');
 }
 
 async function loadYesterday(){
-var ev=await getYesterdayGames();
-var el=document.getElementById('yesterdayList');
-if(!ev.length){el.innerHTML='No yesterday results found.';setShowBtn('yesterdayBtn',0);return;}
-el.dataset.open='0';
-el.innerHTML=ev.map(function(e,i){
-return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3?' style="display:none"':'')+'><div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+'</div></div>';
-}).join('');
-setShowBtn('yesterdayBtn',ev.length);
+var ev=(await getGamesForDs(dsPlus(-1))).filter(hasScore);
+renderList('yesterdayList','yesterdayBtn',ev,gameHtml,'No yesterday results found');
 }
 
-function winningTip(e){
-var total=(+e.intHomeScore)+(+e.intAwayScore);
-if(total>=3)return 'Over 2.5 Goals - WON ✅';
-if(total===2)return 'Over 1.5 Goals - WON ✅';
-return 'Under 3.5 Goals - WON ✅';
+function tipWon(tip,e){
+var h=+e.intHomeScore,a=+e.intAwayScore,total=h+a;
+if(tip==='Over 2.5 Goals')return total>=3;
+if(tip==='Over 1.5 Goals')return total>=2;
+if(tip==='Under 3.5 Goals')return total<=3;
+if(tip==='BTTS: Yes')return h>0&&a>0;
+return false;
 }
 async function loadWon(){
-var ev=await getYesterdayGames();
+var yds=dsPlus(-1);
 var el=document.getElementById('wonList');
-if(!ev.length){el.innerHTML='No won ticket yesterday';return;}
-el.innerHTML=ev.map(function(e){
-return '<div class="match">'+teamsHtml(e)+'<div><b>'+e.intHomeScore+' - '+e.intAwayScore+'</b></div><div style="color:green;font-weight:bold">'+winningTip(e)+'</div></div>';
+var rec=null;
+try{rec=JSON.parse(localStorage.getItem('pred_'+yds)||'null');}catch(e){}
+if(!rec||!rec.picks||!rec.picks.length){
+el.innerHTML='No stored ticket for yesterday yet. From today, your 3 predictions are saved automatically, so tomorrow this place will show yesterday ticket with real results, win or lose.';
+return;
+}
+var map={};
+var pool=await getGamesForDs(yds);
+pool.forEach(function(e){map[e.idEvent]=e;});
+for(var i=0;i<rec.picks.length;i++){
+var p=rec.picks[i];
+if(p.gameDate&&p.gameDate!==yds){
+var extra=await getGamesForDs(p.gameDate);
+extra.forEach(function(e){map[e.idEvent]=e;});
+}
+}
+var wins=0,played=0;
+var html=rec.picks.map(function(p){
+var e=map[p.idEvent];
+var hb=p.homeBadge?'<img src="'+p.homeBadge+'" onerror="this.style.display=\'none\'"> ':'';
+var ab=p.awayBadge?' <img src="'+p.awayBadge+'" onerror="this.style.display=\'none\'">':'';
+var head='<div>'+hb+'<b>'+p.home+'</b> vs <b>'+p.away+'</b>'+ab+'</div><div class="small">'+(p.league||'')+'</div><div>Your tip: <b>'+p.tip+'</b></div>';
+if(e&&hasScore(e)){
+played++;
+var w=tipWon(p.tip,e);
+if(w)wins++;
+return '<div class="match">'+head+'<div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+'</div><div style="color:'+(w?'green':'red')+';font-weight:bold">'+p.tip+' - '+(w?'WON ✅':'LOST ❌')+'</div></div>';
+}
+return '<div class="match">'+head+'<div class="small">Result not found yet</div></div>';
 }).join('');
+html+='<div style="text-align:center;font-weight:bold;margin-top:8px">Yesterday ticket result: '+wins+' of '+played+' played won</div>';
+el.innerHTML=html;
 }
 
 async function calcTip(m){
@@ -305,30 +330,54 @@ var b=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventslast.
 var ea=(a.results||a.events||[]).filter(hasScore).slice(0,5);
 var eb=(b.results||b.events||[]).filter(hasScore).slice(0,5);
 if(!ea.length||!eb.length)throw 0;
-var ga=ea.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/ea.length;
-var gb=eb.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/eb.length;
-var avg=(ga+gb)/2;
-if(avg>=2.8)return 'Over 2.5 Goals';
-if(avg>=2)return 'BTTS: Yes';
-return 'Over 1.5 Goals';
-}catch(e){return 'Over 1.5 Goals';}
+var avg=function(arr){return arr.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/arr.length;};
+var totalAvg=(avg(ea)+avg(eb))/2;
+var tip='Over 1.5 Goals';
+if(totalAvg>=2.8)tip='Over 2.5 Goals';
+else if(totalAvg>=2)tip='BTTS: Yes';
+return {tip:tip,avg:totalAvg.toFixed(1)};
+}catch(e){return {tip:'Over 1.5 Goals',avg:'-'};}
+}
+function renderPred(picks){
+var el=document.getElementById('predList');
+el.innerHTML=picks.map(function(p){
+var hb=p.homeBadge?'<img src="'+p.homeBadge+'" onerror="this.style.display=\'none\'"> ':'';
+var ab=p.awayBadge?' <img src="'+p.awayBadge+'" onerror="this.style.display=\'none\'">':'';
+return '<div class="match"><div>'+hb+'<b>'+p.home+'</b> vs <b>'+p.away+'</b>'+ab+'</div><div class="small">'+(p.league||'')+' • '+new Date(p.timeIso).toLocaleString()+'</div><b>Prediction: '+p.tip+'</b><div class="small">Analysis: last 5 games average '+p.avg+' goals</div></div>';
+}).join('');
 }
 async function loadPred(){
-var now=Date.now();
-var ev=(await getNextGames()).filter(function(e){return evTime(e).getTime()>now;});
+var tds=dsPlus(0);
 var el=document.getElementById('predList');
-if(!ev.length){el.innerHTML='No predictions today';return;}
-el.innerHTML=ev.slice(0,5).map(function(m,i){
-return '<div class="match">'+teamsHtml(m)+'<div class="small">'+m.strLeague+' • '+evTime(m).toLocaleString()+'</div><b class="predtip" id="tip'+i+'">Prediction: ?</b></div>';
-}).join('');
-for(var i=0;i<Math.min(5,ev.length);i++){
-(function(idx){
-calcTip(ev[idx]).then(function(t){
-var el2=document.getElementById('tip'+idx);
-if(el2)el2.textContent='Prediction: '+t;
-});
-})(i);
+var stored=null;
+try{stored=JSON.parse(localStorage.getItem('pred_'+tds)||'null');}catch(e){}
+if(stored&&stored.picks&&stored.picks.length){
+renderPred(stored.picks);
+return;
 }
+var now=Date.now();
+var today=await getGamesForDs(tds);
+var pool=[];
+today.forEach(function(e){if(evTime(e).getTime()>now){e._ds=tds;pool.push(e);}});
+if(pool.length<3){
+var tomds=dsPlus(1);
+var tom=await getGamesForDs(tomds);
+tom.forEach(function(e){if(evTime(e).getTime()>now){e._ds=tomds;pool.push(e);}});
+}
+pool.sort(function(a,b){return evTime(a)-evTime(b);});
+if(!pool.length){
+el.innerHTML='No games today for predictions. Check Coming Games on Live page.';
+return;
+}
+var sel=pool.slice(0,3);
+var picks=[];
+for(var i=0;i<sel.length;i++){
+var m=sel[i];
+var res=await calcTip(m);
+picks.push({idEvent:m.idEvent,home:m.strHomeTeam,away:m.strAwayTeam,homeBadge:m.strHomeTeamBadge||'',awayBadge:m.strAwayTeamBadge||'',league:m.strLeague,timeIso:evTime(m).toISOString(),gameDate:m._ds||tds,tip:res.tip,avg:res.avg});
+}
+try{localStorage.setItem('pred_'+tds,JSON.stringify({date:tds,picks:picks}));}catch(e){}
+renderPred(picks);
 }
 function openPred(){
 var codes=['K7B9X2','M4P8L1','Z9Q3W5','R6T2Y8','H5N1K4'];
@@ -443,7 +492,7 @@ loadPred();
 loadNews();
 setInterval(refreshLive,20000);
 setInterval(loadComing,60000);
-setInterval(loadYesterday,60000);
+setInterval(function(){loadYesterday();loadWon();},60000);
 </script>
 
 <script>
