@@ -1,54 +1,48 @@
 name: LectLive Score Android Build
-
 on:
   push:
     branches:
       - main
     paths:
       - 'index.html'
-      - 'capacitor.config.*'
+      - 'app.js'
+      - 'admob-main.js'
+      - 'capacitor.config.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: android-build
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
     steps:
       - name: Download project
         uses: actions/checkout@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
-
       - name: Install dependencies
         run: npm install
-
-      - name: Check project files
+      - name: Prepare www folder
         run: |
-          ls -la
-          ls -la *.html *.json *.ts *.js 2>/dev/null || true
-          cat capacitor.config.* 2>/dev/null || true
-
+          mkdir -p www
+          cp -f index.html app.js admob-main.js www/ 2>/dev/null || true
+          cp -f *.jpg www/ 2>/dev/null || true
+          ls -la www
+          test -f www/index.html
       - name: Add Android platform
         run: |
           if [ ! -d "android" ]; then
@@ -56,16 +50,32 @@ jobs:
           else
             echo "Android folder already exists, skipping add"
           fi
-
       - name: Sync Capacitor
         run: npx cap sync android
-
+      - name: Add AdMob App ID
+        run: |
+          python3 - << 'PY'
+          import pathlib
+          app_id = "ca-app-pub-3940256099942544~3347511713"
+          strings = pathlib.Path("android/app/src/main/res/values/strings.xml")
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          if strings.exists():
+              txt = strings.read_text()
+              if "admob_app_id" not in txt:
+                  txt = txt.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\n</resources>')
+                  strings.write_text(txt)
+          if manifest.exists():
+              txt = manifest.read_text()
+              if "com.google.android.gms.ads.APPLICATION_ID" not in txt:
+                  txt = txt.replace("</application>", '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id"/>\n    </application>')
+                  manifest.write_text(txt)
+          print("AdMob App ID added")
+          PY
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
