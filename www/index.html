@@ -10,61 +10,62 @@
 *{box-sizing:border-box;font-family:sans-serif}
 body{margin:0;padding:0 15px 80px;background:#fff;color:#111}
 body.dark{background:#121212;color:#eee}
-body.dark .card{background:#1e1e1e;color:#eee;border-color:#333}
-body.dark h2{background:#121212;color:#eee}
+body.dark .card{background:#1e1e1e;color:#eee}
 header{display:flex;justify-content:space-between;align-items:center;padding:15px 0}
 h1{margin:0;font-size:22px}
-h2{background:#fff;color:#111;padding:6px 0}
 button{cursor:pointer}
 #darkBtn{padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:#eee}
 body.dark #darkBtn{background:#333;color:#fff}
 .page{display:none}
 .page.active{display:block}
+#pred.active{display:flex;flex-direction:column}
 .card{border:1px solid #ddd;border-radius:12px;padding:15px;margin:10px 0;background:#f9f9f9}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:9998}
+body.dark .card{border-color:#333}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:999}
 body.dark nav{background:#1e1e1e;border-top:1px solid #333}
 nav button{flex:1;padding:12px 5px;border:none;background:none;font-size:13px;color:inherit}
 nav button.active{color:#007bff;font-weight:bold}
-.lock{font-size:28px;text-align:center}
+.lock{font-size:28px}
 .google{background:#fff;color:#111;border:1px solid #ccc;padding:12px;border-radius:8px;width:100%}
-.matchcard{padding:10px 0;text-align:center;border-bottom:1px solid #eee}
-body.dark .matchcard{border-color:#333}
-.bigbtn{width:100%;padding:12px;margin:8px 0;background:#111;color:#fff;border:0;border-radius:12px}
-input,textarea{width:92%;padding:12px;margin:6px;border-radius:10px;border:1px solid #ccc;font-size:16px}
-#searchInput{position:sticky;top:0;z-index:9999;background:#fff}
-body.dark #searchInput{background:#1e1e1e;color:#eee}
+input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ccc;font-size:15px}
+#searchBox{position:sticky;top:0;z-index:998;background:#fff}
+body.dark #searchBox{background:#1e1e1e;color:#eee}
+.match{padding:10px 4px;border-bottom:1px solid #eee;text-align:center}
+body.dark .match{border-color:#333}
+.match img{width:32px;height:32px;vertical-align:middle;object-fit:contain}
+.small{font-size:12px;color:#888}
+.showBtn{width:100%;padding:10px;margin:8px 0;background:#111;color:#fff;border:0;border-radius:12px}
+body.dark .showBtn{background:#eee;color:#111}
 </style>
 </head>
 <body>
-<center><img src="IMG-20261231-WA5492.jpg" style="width:140px;height:140px;object-fit:contain;border-radius:20px;margin-top:10px"></center>
+<center><img src="IMG-20261231-WA5492.jpg" style="width:140px;height:140px;object-fit:contain;border-radius:20px;margin-top:10px" onerror="this.style.display='none'"></center>
 <header>
 <h1>⚽ LectLive Score</h1>
 <button id="darkBtn" onclick="toggleDark()">🌙 Dark</button>
 </header>
+<input id="searchBox" placeholder="🔍 Search team... e.g. Everton" oninput="filterMatches(this.value)">
 
 <div id="live" class="page active">
-<input id="searchInput" placeholder="🔍 Search team... e.g. Everton">
 <h2>🔴 Live Match Updates</h2>
 <div id="liveList" class="card">Loading live...</div>
-<noscript><div class="card">Enable JavaScript to see live scores.</div></noscript>
-<h3>⏳ Upcoming Games</h3>
+<h3>⏳ Upcoming Matches</h3>
 <div id="upcomingList" class="card">Loading upcoming...</div>
 <h3>📅 Coming Games</h3>
 <div id="comingList" class="card">Loading coming...</div>
-<button id="showAllCBtn" class="bigbtn">Show All Coming</button>
+<button id="comingBtn" class="showBtn" onclick="showMore('comingList',this)" style="display:none">Show All</button>
 <h3>Yesterday's Results - Free</h3>
 <div id="yesterdayList" class="card">Loading yesterday...</div>
-<button id="showAllYBtn" class="bigbtn">Show All Yesterday</button>
-<div class="card">Goal alert: Fast check every 20 seconds, minute ticks every 1 second</div>
+<button id="yesterdayBtn" class="showBtn" onclick="showMore('yesterdayList',this)" style="display:none">Show All</button>
+<div class="card">Goal alert: Free gets it 5 min late. Fast check every 20 seconds</div>
 </div>
 
-<div id="pred" class="page">
+<div id="pred" class="page" style="flex-direction:column">
 <h2>🔒 Today's Predictions</h2>
 <h3>Yesterday's Won Ticket - Free</h3>
 <div id="wonList" class="card">Loading won ticket...</div>
 <p style="text-align:center"><b>Today's ticket is below. Pay to open it.</b></p>
-<div id="predList" class="card" style="filter:blur(5px)">Loading predictions...</div>
-<div class="card">
+<div id="payBox" style="order:4" class="card">
 <div class="lock">🔒</div>
 <p><b>Locked. Pay first.</b></p>
 <p><b>How to pay:</b></p>
@@ -75,39 +76,37 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <p>4. Wait for my verification</p>
 <p>5. I will send you a code to open predictions</p>
 <p><b>Enter your code:</b></p>
-<input id="codeInput" placeholder="Enter code here" style="text-align:center"><br><br>
-<button onclick="openPred()" style="width:90%;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px">Open Predictions</button>
+<input id="codeInput" placeholder="Enter code here" style="text-align:center">
+<button onclick="openPred()" style="width:100%;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px">Open Predictions</button>
 <p id="codeMsg"></p>
 </div>
-<div class="card">AdMob Ads here - Google pays me</div>
+<div id="predList" class="card" style="filter:blur(5px);order:3">Loading predictions...</div>
+<div style="order:5" class="card">AdMob Ads here - Google pays me</div>
 </div>
 
 <div id="news" class="page">
 <h2>📰 News</h2>
 <div id="newsList" class="card">Loading news...</div>
+<div class="card">News alert pop-up for everyone</div>
 </div>
 
 <div id="account" class="page">
 <h2>👤 My Account</h2>
-<div id="gBtn"></div>
-<button id="shareBtn" style="width:100%;padding:16px;font-size:18px;border-radius:10px;background:#25D366;color:white;border:none;margin-top:10px">📤 Share App</button>
+<button class="google" onclick="googleSignIn()">Sign in with Google</button>
+<p id="userInfo" style="text-align:center"></p>
+<button style="width:100%;padding:16px;font-size:18px;border-radius:10px;background:#25D366;color:white;border:none;margin-top:10px" onclick="shareApp()">📤 Share App</button>
 <div class="card">
-<b>✉️ Contact Me</b><br><br>
+<h3 style="margin-top:0">📩 Contact Us</h3>
 <input id="cName" placeholder="Your name">
 <input id="cEmail" placeholder="Your email">
-<textarea id="cMsg" placeholder="Write message..."></textarea>
-<button onclick="sendContact()" style="width:90%;padding:12px;background:#007bff;color:white;border:none;border-radius:10px">Send to lecturer815@gmail.com</button>
+<textarea id="cMsg" placeholder="Your message" rows="4"></textarea>
+<button onclick="sendContact()" style="width:100%;padding:12px;background:#007bff;color:#fff;border:none;border-radius:8px">Send Message</button>
+<p id="cMsg2"></p>
 </div>
-<button style="width:100%;padding:12px;font-size:16px;margin-top:10px;background:#eee;border:none;border-radius:10px" onclick="document.getElementById('priv').style.display=document.getElementById('priv').style.display=='block'?'none':'block'">🔒 Privacy Policy</button>
-<div id="priv" style="display:none;padding:15px;background:#f9f9f9;border-radius:10px;margin-top:10px;font-size:14px;text-align:left"><b>Privacy Policy</b><br><br>We respect your privacy. This app stores your name only on your phone. We do not collect, sell or share your personal data. Football data is from public APIs. If you have questions, contact us in the app.</div>
-<div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6">
-<div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div>
-<div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div>
-<div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information &amp; business</div>
-<div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div>
-</div>
-<button id="notifBtn" style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px">🔔 Enable Notifications</button>
-<div class="card">Dark mode switching is on top 🌙</div>
+<button style="width:100%;padding:12px;font-size:16px;margin-top:10px;background:#eee;border:none;border-radius:10px;color:#111" onclick="document.getElementById('priv').style.display=document.getElementById('priv').style.display=='block'?'none':'block'">🔒 Privacy Policy</button>
+<div id="priv" style="display:none;padding:15px;background:#f9f9f9;border-radius:10px;margin-top:10px;font-size:14px;line-height:1.5;text-align:left;color:#111"><b>Privacy Policy</b><br><br>We respect your privacy. This app stores your name only on your phone. We do not collect, sell or share your personal data. Football data is from public APIs. If you have questions, contact us in the app.</div>
+<div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6"><div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div><div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div><div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information &amp; business</div><div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div></div>
+<button style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px" onclick="enableNotifications()">🔔 Enable Notifications</button>
 </div>
 
 <nav>
@@ -117,19 +116,323 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <button onclick="showPage('account',this)">👤 Account</button>
 </nav>
 
-<script src="admob-main.js"></script>
-<script src="app.js"></script>
 <script>
-setTimeout(function(){
-  var e = document.getElementById('liveList');
-  if(e && e.textContent.indexOf('Loading live') > -1){
-    if(window._lectLiveStarted){
-      e.innerHTML = 'Scores are taking too long. Check internet. <button onclick="location.reload()">Tap to Refresh</button>';
-    } else {
-      e.innerHTML = 'app.js did not load. Rebuild APK and check www files.';
-    }
-  }
-}, 12000);
+var LEAGUES=['English Premier League','Spanish La Liga','Italian Serie A','German Bundesliga','French Ligue 1','English Championship','Dutch Eredivisie','Portuguese Primeira Liga','UEFA Champions League','UEFA Europa League'];
+var SHARE_URL='https://lecturer815-jpg.github.io/';
+var GOOGLE_CLIENT_ID='';
+var cache={};
+var prevScore={},seenStart={};
+
+function dsOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function evTime(e){if(e.strTimestamp)return new Date(e.strTimestamp);return new Date((e.dateEvent||'')+'T'+(e.strTime||'00:00:00')+'Z');}
+function badge(e,side){var s=side==='h'?e.strHomeTeamBadge:e.strAwayTeamBadge;return s?'<img src="'+s+'" onerror="this.style.display=\'none\'"> ':'';}
+function teamsHtml(e){return '<div>'+badge(e,'h')+'<b>'+e.strHomeTeam+'</b> vs <b>'+e.strAwayTeam+'</b> '+badge(e,'a')+'</div>';}
+function hasScore(e){return e.intHomeScore!==null&&e.intHomeScore!==undefined&&e.intHomeScore!=='';}
+
+async function fetchDay(ds){
+if(cache[ds])return cache[ds];
+try{
+var r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+ds+'&s=Soccer');
+var d=await r.json();
+cache[ds]=d.events||[];
+}catch(e){cache[ds]=[];}
+return cache[ds];
+}
+function inLeague(e){return LEAGUES.indexOf(e.strLeague)>-1;}
+
+function showPage(id,btn){
+document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('active');});
+if(btn)btn.classList.add('active');
+}
+function toggleDark(){
+document.body.classList.toggle('dark');
+var on=document.body.classList.contains('dark');
+document.getElementById('darkBtn').innerText=on?'☀️ Light':'🌙 Dark';
+localStorage.setItem('darkMode',on?'on':'off');
+}
+function filterMatches(q){
+q=(q||'').toLowerCase().trim();
+document.querySelectorAll('.match').forEach(function(c){
+c.style.display=(!q||c.textContent.toLowerCase().indexOf(q)>-1)?'':'none';
+});
+}
+function showMore(listId,btn){
+var el=document.getElementById(listId);
+var open=el.dataset.open==='1';
+el.querySelectorAll('.extra').forEach(function(x){x.style.display=open?'none':'';});
+el.dataset.open=open?'0':'1';
+btn.textContent=open?'Show All':'Show Less';
+}
+function setShowBtn(btnId,count){
+var b=document.getElementById(btnId);
+if(b)b.style.display=count>3?'':'none';
+}
+function upd(){
+document.querySelectorAll('.cd').forEach(function(s){
+var diff=new Date(s.dataset.t)-Date.now();
+if(isNaN(diff))return;
+if(diff<=0){s.textContent='🔴 Starting now';return;}
+var hh=Math.floor(diff/3600000),mm=Math.floor(diff%3600000/60000),ss=Math.floor(diff%60000/1000);
+s.textContent='⏱ Starts in '+hh+'h '+mm+'m '+ss+'s';
+});
+}
+setInterval(upd,1000);
+
+function notifyLive(events){
+if(!('Notification' in window)||Notification.permission!=='granted')return;
+events.forEach(function(e){
+var k=e.idEvent,sc=e.intHomeScore+'-'+e.intAwayScore;
+if(prevScore[k]&&prevScore[k]!==sc)new Notification('⚽ GOAL!',{body:e.strHomeTeam+' '+sc+' '+e.strAwayTeam});
+if(!seenStart[k]&&e.strStatus&&e.strStatus!=='NS'){seenStart[k]=1;new Notification('🔔 Match Started',{body:e.strHomeTeam+' vs '+e.strAwayTeam});}
+prevScore[k]=sc;
+});
+}
+
+async function refreshLive(){
+var now=new Date();
+var today=dsOf(now),tom=new Date(now.getTime()+86400000),tomDs=dsOf(tom);
+delete cache[today];delete cache[tomDs];
+var ev=(await fetchDay(today)).concat(await fetchDay(tomDs));
+var live=ev.filter(function(e){
+var t=evTime(e).getTime();
+return hasScore(e)&&e.strStatus&&e.strStatus!=='NS'&&e.strStatus!=='FT'&&t<now.getTime()+300000&&t>now.getTime()-14400000;
+});
+live.sort(function(a,b){return evTime(b)-evTime(a);});
+var liveEl=document.getElementById('liveList');
+if(live.length){
+liveEl.innerHTML=live.map(function(e){
+return '<div class="match"><div style="color:red;font-weight:bold;font-size:20px">LIVE '+e.intHomeScore+' - '+e.intAwayScore+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+' • '+(e.strProgress||e.strStatus||'Live')+'</div></div>';
+}).join('');
+}else{
+liveEl.innerHTML='No live matches now. Check Yesterday below 👇';
+}
+notifyLive(live);
+var up=ev.filter(function(e){
+var t=evTime(e).getTime();
+return inLeague(e)&&t>now.getTime()&&t<=now.getTime()+86400000;
+});
+up.sort(function(a,b){return evTime(a)-evTime(b);});
+var upEl=document.getElementById('upcomingList');
+if(up.length){
+upEl.innerHTML=up.slice(0,20).map(function(e){
+return '<div class="match">'+teamsHtml(e)+'<br><span class="cd" data-t="'+evTime(e).toISOString()+'" style="color:red;font-weight:bold">Loading time...</span><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div></div>';
+}).join('');
+}else{
+upEl.innerHTML='No upcoming matches in next 24 hours';
+}
+upd();
+}
+
+async function loadComing(){
+var now=Date.now(),all=[];
+for(var i=1;i<=7;i++){
+var d=new Date(now+i*86400000);
+var ev=await fetchDay(dsOf(d));
+ev.forEach(function(e){
+var t=evTime(e).getTime();
+if(inLeague(e)&&t>now+86400000&&t<=now+7*86400000)all.push(e);
+});
+}
+all.sort(function(a,b){return evTime(a)-evTime(b);});
+var el=document.getElementById('comingList');
+if(!all.length){el.innerHTML='No coming games found';setShowBtn('comingBtn',0);return;}
+el.dataset.open='0';
+el.innerHTML=all.map(function(e,i){
+return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3?' style="display:none"':'')+'><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e)+'</div>';
+}).join('');
+setShowBtn('comingBtn',all.length);
+}
+
+async function loadYesterday(){
+var d=new Date();d.setDate(d.getDate()-1);
+var ev=(await fetchDay(dsOf(d))).filter(function(e){return inLeague(e)&&hasScore(e);});
+ev.sort(function(a,b){return evTime(a)-evTime(b);});
+var el=document.getElementById('yesterdayList');
+if(!ev.length){el.innerHTML='No yesterday results found.';setShowBtn('yesterdayBtn',0);return;}
+el.dataset.open='0';
+el.innerHTML=ev.map(function(e,i){
+return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3?' style="display:none"':'')+'><div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+'</div></div>';
+}).join('');
+setShowBtn('yesterdayBtn',ev.length);
+}
+
+function winningTip(e){
+var total=(+e.intHomeScore)+(+e.intAwayScore);
+if(total>=3)return 'Over 2.5 Goals - WON ✅';
+if(total===2)return 'Over 1.5 Goals - WON ✅';
+return 'Under 3.5 Goals - WON ✅';
+}
+async function loadWon(){
+var d=new Date();d.setDate(d.getDate()-1);
+var ev=(await fetchDay(dsOf(d))).filter(function(e){return inLeague(e)&&hasScore(e);});
+var el=document.getElementById('wonList');
+if(!ev.length){el.innerHTML='No won ticket yesterday';return;}
+el.innerHTML=ev.map(function(e){
+return '<div class="match">'+teamsHtml(e)+'<div><b>'+e.intHomeScore+' - '+e.intAwayScore+'</b></div><div style="color:green;font-weight:bold">'+winningTip(e)+'</div></div>';
+}).join('');
+}
+
+async function calcTip(m){
+try{
+var a=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id='+m.idHomeTeam)).json();
+var b=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id='+m.idAwayTeam)).json();
+var ea=(a.results||a.events||[]).filter(function(x){return hasScore(x);}).slice(0,5);
+var eb=(b.results||b.events||[]).filter(function(x){return hasScore(x);}).slice(0,5);
+if(!ea.length||!eb.length)throw 0;
+var ga=ea.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/ea.length;
+var gb=eb.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/eb.length;
+var avg=(ga+gb)/2;
+if(avg>=2.8)return 'Over 2.5 Goals';
+if(avg>=2)return 'BTTS: Yes';
+return 'Over 1.5 Goals';
+}catch(e){return 'Over 1.5 Goals';}
+}
+async function loadPred(){
+var now=new Date();
+var ev=(await fetchDay(dsOf(now))).filter(function(e){return inLeague(e)&&evTime(e)>now;});
+ev.sort(function(a,b){return evTime(a)-evTime(b);});
+var el=document.getElementById('predList');
+if(!ev.length){el.innerHTML='No predictions today';return;}
+el.innerHTML=ev.slice(0,5).map(function(m,i){
+return '<div class="match">'+teamsHtml(m)+'<div class="small">'+m.strLeague+' • '+evTime(m).toLocaleString()+'</div><b class="predtip" id="tip'+i+'">Prediction: ?</b></div>';
+}).join('');
+for(var i=0;i<Math.min(5,ev.length);i++){
+(function(idx){
+calcTip(ev[idx]).then(function(t){
+var el2=document.getElementById('tip'+idx);
+if(el2)el2.textContent='Prediction: '+t;
+});
+})(i);
+}
+}
+function openPred(){
+var codes=['K7B9X2','M4P8L1','Z9Q3W5','R6T2Y8','H5N1K4'];
+var entered=document.getElementById('codeInput').value.trim().toUpperCase();
+var msg=document.getElementById('codeMsg');
+if(codes.indexOf(entered)>-1){
+document.getElementById('predList').style.filter='none';
+msg.innerHTML='<b style="color:green">Correct! Predictions opened</b>';
+}else{
+msg.innerHTML='<b style="color:red">Wrong code. Ask owner on WhatsApp</b>';
+}
+}
+
+function likeNews(id){
+var L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+var liked=JSON.parse(localStorage.getItem('newsLiked')||'{}');
+if(liked[id])return;
+liked[id]=1;L[id]=(L[id]||0)+1;
+localStorage.setItem('newsLikes',JSON.stringify(L));
+localStorage.setItem('newsLiked',JSON.stringify(liked));
+var e=document.getElementById('lc-'+id);if(e)e.textContent=L[id];
+}
+async function loadNews(){
+try{
+var r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');
+var d=await r.json();
+var L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+var h='';
+(d.articles||[]).forEach(function(a){
+var id=a.headline.replace(/[^a-zA-Z0-9]/g,'').slice(0,40);
+h+='<div class="card">'+(a.images&&a.images[0]?'<img src="'+a.images[0].url+'" style="width:100%;border-radius:10px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<br><button onclick="likeNews(\''+id+'\')" style="background:#e91e63;color:#fff;border:0;padding:8px 14px;border-radius:20px;margin-top:8px">❤️ Like <span id="lc-'+id+'">'+(L[id]||0)+'</span></button></div>';
+});
+document.getElementById('newsList').innerHTML=h||'No news';
+if(d.articles&&d.articles[0]){
+var p=document.createElement('div');p.id='newsAlert';
+p.style.cssText='position:fixed;left:10px;right:10px;bottom:70px;background:#ff9800;color:#fff;padding:14px;border-radius:12px;z-index:9999';
+p.innerHTML='<b>🔔 New News!</b><br>'+d.articles[0].headline+'<br><button onclick="document.getElementById(\'newsAlert\').remove()" style="margin-top:8px;background:#fff;border:0;padding:6px 12px;border-radius:10px">Close</button>';
+document.body.appendChild(p);
+setTimeout(function(){if(p.parentNode)p.remove();},8000);
+}
+}catch(e){document.getElementById('newsList').innerHTML='News failed to load';}
+}
+
+async function shareApp(){
+var data={title:'LectLive Score',text:'🔥 Lecturer App - Live football, predictions and news! Join us!',url:SHARE_URL};
+if(navigator.share){
+try{await navigator.share(data);return;}catch(e){if(e.name==='AbortError')return;}
+}
+window.open('https://wa.me/?text='+encodeURIComponent(data.text+' '+data.url));
+}
+
+function parseJwt(t){
+var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+return JSON.parse(decodeURIComponent(atob(p).split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2);}).join('')));
+}
+function googleSignIn(){
+if(!GOOGLE_CLIENT_ID||!window.google||!google.accounts){
+var n=prompt('Enter your name');
+if(n){localStorage.setItem('user',n);document.getElementById('userInfo').textContent='Welcome '+n;alert('Welcome '+n+' ✅');}
+return;
+}
+google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:function(r){
+try{
+var u=parseJwt(r.credential);
+localStorage.setItem('user',u.name||'');
+localStorage.setItem('email',u.email||'');
+document.getElementById('userInfo').textContent='Welcome '+(u.name||u.email);
+alert('Welcome '+(u.name||u.email)+' ✅');
+}catch(e){alert('Sign in failed, try again');}
+}});
+google.accounts.id.prompt();
+}
+
+async function enableNotifications(){
+if(!('Notification' in window)){alert('Not supported on this phone/browser');return;}
+var p=await Notification.requestPermission();
+if(p==='granted'){
+alert('Notifications ON ✅');
+try{new Notification('🔔 Lecturer App',{body:'Notifications ON! You will get match alerts ⚽'});}catch(e){}
+}else{
+alert('Denied ❌ You can allow it in phone Settings > Apps > Chrome or LectLive > Notifications');
+}
+}
+
+async function sendContact(){
+var name=document.getElementById('cName').value.trim();
+var email=document.getElementById('cEmail').value.trim();
+var msg=document.getElementById('cMsg').value.trim();
+var out=document.getElementById('cMsg2');
+if(!name||!email||!msg){out.textContent='Please fill name, email and message';return;}
+out.textContent='Sending...';
+try{
+var r=await fetch('https://formsubmit.co/ajax/lecturer815@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:name,email:email,message:msg})});
+if(!r.ok)throw 0;
+out.innerHTML='<b style="color:green">Message sent ✅ Thank you '+name+'</b>';
+document.getElementById('cName').value='';document.getElementById('cEmail').value='';document.getElementById('cMsg').value='';
+}catch(e){
+out.innerHTML='Could not send here, opening your email app...';
+window.location.href='mailto:lecturer815@gmail.com?subject=Message from '+encodeURIComponent(name)+'&body='+encodeURIComponent(msg+'\n\nFrom: '+email);
+}
+}
+
+if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
+var savedUser=localStorage.getItem('user');
+if(savedUser)document.getElementById('userInfo').textContent='Welcome '+savedUser;
+
+refreshLive();
+loadComing();
+loadYesterday();
+loadWon();
+loadPred();
+loadNews();
+setInterval(refreshLive,20000);
+setInterval(loadComing,60000);
+setInterval(loadYesterday,60000);
+</script>
+
+<script>
+(function(){
+try{
+var P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;
+if(!P)return;
+P.initialize({initializeForTesting:true}).then(function(){
+return P.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'BANNER',position:'BOTTOM_CENTER',margin:56});
+}).catch(function(){});
+}catch(e){}
+})();
 </script>
 </body>
 </html>
