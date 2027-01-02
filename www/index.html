@@ -159,4 +159,449 @@ var ttl=(ds===dsOf(new Date()))?20000:120000;
 var c=dsCache[ds];
 if(c&&now-c[0]<ttl)return c[1];
 var all=[];
-for(var i=0;i<LEAGUE_IDS.length;i++){all=all.concat(await fetchLeagueDay(LEAGUE_IDS[i],ds));
+for(var i=0;i<LEAGUE_IDS.length;i++){all=all.concat(await fetchLeagueDay(LEAGUE_IDS[i],ds));}
+all=dedupe(all);
+all.sort(function(a,b){return evTime(a)-evTime(b);});
+dsCache[ds]=[now,all];
+return all;
+}
+
+function showPage(id,btn){
+document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('active');});
+if(btn)btn.classList.add('active');
+}
+function toggleDark(){
+document.body.classList.toggle('dark');
+var on=document.body.classList.contains('dark');
+document.getElementById('darkBtn').innerText=on?'☀️ Light':'🌙 Dark';
+localStorage.setItem('darkMode',on?'on':'off');
+}
+function filterMatches(q){
+q=(q||'').toLowerCase().trim();
+document.querySelectorAll('.match').forEach(function(c){
+c.style.display=(!q||c.textContent.toLowerCase().indexOf(q)>-1)?'':'none';
+});
+}
+function showMore(listId,btn){
+var el=document.getElementById(listId);
+var open=el.dataset.open==='1';
+el.querySelectorAll('.extra').forEach(function(x){x.style.display=open?'none':'';});
+el.dataset.open=open?'0':'1';
+btn.textContent=open?'Show All':'Show Less';
+}
+function renderList(listId,btnId,games,fn,emptyText){
+var el=document.getElementById(listId);
+if(!el)return;
+var open=el.dataset.open==='1';
+if(!games.length){
+el.innerHTML=emptyText;
+el.dataset.open='0';
+if(btnId)document.getElementById(btnId).style.display='none';
+return;
+}
+el.dataset.open=open?'1':'0';
+el.innerHTML=games.map(function(e,i){
+return '<div class="match'+(i>=3?' extra':'')+'"'+(i>=3&&!open?' style="display:none"':'')+'>'+fn(e)+'</div>';
+}).join('');
+if(btnId){
+var b=document.getElementById(btnId);
+b.style.display=games.length>3?'':'none';
+b.textContent=open?'Show Less':'Show All';
+}
+}
+function gameHtml(e){
+var s='';
+if(hasScore(e)){
+s='<div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+(isLive(e)?' <span style="color:red">LIVE '+statusText(e)+'</span>':' <span class="small">FT</span>')+'</div>';
+}
+return '<div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e)+s;
+}
+function upcomingHtml(e){
+return teamsHtml(e)+'<br><span class="cd" data-t="'+evTime(e).toISOString()+'" style="color:red;font-weight:bold">Loading time...</span><div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>';
+}
+function comingHtml(e){
+return '<div class="small">'+e.strLeague+' • '+evTime(e).toLocaleString()+'</div>'+teamsHtml(e);
+}
+function upd(){
+document.querySelectorAll('.cd').forEach(function(s){
+var diff=new Date(s.dataset.t)-Date.now();
+if(isNaN(diff))return;
+if(diff<=0){s.textContent='🔴 Starting now';return;}
+var hh=Math.floor(diff/3600000),mm=Math.floor(diff%3600000/60000),ss=Math.floor(diff%60000/1000);
+s.textContent='⏱ Starts in '+hh+'h '+mm+'m '+ss+'s';
+});
+}
+setInterval(upd,1000);
+
+function notifyLive(events){
+if(!('Notification' in window)||Notification.permission!=='granted')return;
+events.forEach(function(e){
+var k=e.idEvent,sc=e.intHomeScore+'-'+e.intAwayScore;
+if(prevScore[k]&&prevScore[k]!==sc)new Notification('⚽ GOAL!',{body:e.strHomeTeam+' '+sc+' '+e.strAwayTeam});
+if(!seenStart[k]&&e.strStatus&&e.strStatus!=='NS'){seenStart[k]=1;new Notification('🔔 Match Started',{body:e.strHomeTeam+' vs '+e.strAwayTeam});}
+prevScore[k]=sc;
+});
+}
+
+function renderLiveBox(live,finished){
+var liveEl=document.getElementById('liveList');
+if(!live.length&&!finished.length){
+liveEl.innerHTML='No live matches at the moment. Upcoming games are below 👇';
+return;
+}
+function groupHtml(list,isFt){
+var groups={},order=[];
+list.forEach(function(e){var k=e.strLeague||'Other Leagues';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(e);});
+return order.map(function(k){
+return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(e){
+var col=isFt?'#888':'red';
+var t=isFt?'FT':liveTime(e);
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
+}).join('');
+}).join('');
+}
+var html='';
+if(live.length)html+=groupHtml(live,false);
+if(finished.length)html+=groupHtml(finished,true);
+liveEl.innerHTML=html;
+}
+async function refreshLive(){
+var now=Date.now();
+var today=await getGamesForDs(dsPlus(0));
+var live=today.filter(isLive);
+var finished=today.filter(function(e){return hasScore(e)&&!isLive(e)&&e.strStatus&&['FT','AET','PEN'].indexOf(e.strStatus)>-1;});
+notifyLive(live);
+var tom=await getGamesForDs(dsPlus(1));
+var up=today.concat(tom).filter(function(e){
+var t=evTime(e).getTime();
+return t>now&&t<=now+86400000;
+});
+renderList('upcomingList','upcomingBtn',up,upcomingHtml,'No upcoming matches in next 24 hours');
+upd();
+}
+
+async function loadComing(){
+var now=Date.now();
+var tom=await getGamesForDs(dsPlus(1));
+var dayAfter=await getGamesForDs(dsPlus(2));
+var all=tom.concat(dayAfter).filter(function(e){return evTime(e).getTime()>now+86400000;});
+renderList('comingList','comingBtn',all,comingHtml,'No coming games after 24 hours. Check Upcoming above');
+}
+
+async function loadYesterday(){
+var ev=(await getGamesForDs(dsPlus(-1))).filter(hasScore);
+renderList('yesterdayList','yesterdayBtn',ev,gameHtml,'No yesterday results found');
+}
+
+function tipWon(tip,e){
+var h=+e.intHomeScore,a=+e.intAwayScore,total=h+a;
+if(tip==='Over 2.5 Goals')return total>=3;
+if(tip==='Over 1.5 Goals')return total>=2;
+if(tip==='Under 3.5 Goals')return total<=3;
+if(tip==='BTTS: Yes')return h>0&&a>0;
+return false;
+}
+async function loadWon(){
+var yds=dsPlus(-1);
+var el=document.getElementById('wonList');
+var rec=null;
+try{rec=JSON.parse(localStorage.getItem('pred_'+yds)||'null');}catch(e){}
+if(!rec||!rec.picks||!rec.picks.length){
+el.innerHTML='No stored ticket for yesterday yet. From today, your 3 predictions are saved automatically, so tomorrow this place will show yesterday ticket with real results, win or lose.';
+return;
+}
+var map={};
+var pool=await getGamesForDs(yds);
+pool.forEach(function(e){map[e.idEvent]=e;});
+for(var i=0;i<rec.picks.length;i++){
+var p=rec.picks[i];
+if(p.gameDate&&p.gameDate!==yds){
+var extra=await getGamesForDs(p.gameDate);
+extra.forEach(function(e){map[e.idEvent]=e;});
+}
+}
+var wins=0,played=0;
+var html=rec.picks.map(function(p){
+var e=map[p.idEvent];
+var hb=p.homeBadge?'<img src="'+p.homeBadge+'" onerror="this.style.display=\'none\'"> ':'';
+var ab=p.awayBadge?' <img src="'+p.awayBadge+'" onerror="this.style.display=\'none\'">':'';
+var head='<div>'+hb+'<b>'+p.home+'</b> vs <b>'+p.away+'</b>'+ab+'</div><div class="small">'+(p.league||'')+'</div><div>Your tip: <b>'+p.tip+'</b></div>';
+if(e&&hasScore(e)){
+played++;
+var w=tipWon(p.tip,e);
+if(w)wins++;
+return '<div class="match">'+head+'<div style="font-weight:bold;font-size:18px">'+e.intHomeScore+' - '+e.intAwayScore+'</div><div style="color:'+(w?'green':'red')+';font-weight:bold">'+p.tip+' - '+(w?'WON ✅':'LOST ❌')+'</div></div>';
+}
+return '<div class="match">'+head+'<div class="small">Result not found yet</div></div>';
+}).join('');
+html+='<div style="text-align:center;font-weight:bold;margin-top:8px">Yesterday ticket result: '+wins+' of '+played+' played won</div>';
+el.innerHTML=html;
+}
+
+async function calcTip(m){
+try{
+var a=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id='+m.idHomeTeam)).json();
+var b=await(await fetch('https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id='+m.idAwayTeam)).json();
+var ea=(a.results||a.events||[]).filter(hasScore).slice(0,5);
+var eb=(b.results||b.events||[]).filter(hasScore).slice(0,5);
+if(!ea.length||!eb.length)throw 0;
+var avg=function(arr){return arr.reduce(function(s,x){return s+(+x.intHomeScore)+(+x.intAwayScore);},0)/arr.length;};
+var totalAvg=(avg(ea)+avg(eb))/2;
+var tip='Over 1.5 Goals';
+if(totalAvg>=2.8)tip='Over 2.5 Goals';
+else if(totalAvg>=2)tip='BTTS: Yes';
+return {tip:tip,avg:totalAvg.toFixed(1)};
+}catch(e){return {tip:'Over 1.5 Goals',avg:'-'};}
+}
+function renderPred(picks){
+var el=document.getElementById('predList');
+el.innerHTML=picks.map(function(p){
+var hb=p.homeBadge?'<img src="'+p.homeBadge+'" onerror="this.style.display=\'none\'"> ':'';
+var ab=p.awayBadge?' <img src="'+p.awayBadge+'" onerror="this.style.display=\'none\'">':'';
+return '<div class="match"><div>'+hb+'<b>'+p.home+'</b> vs <b>'+p.away+'</b>'+ab+'</div><div class="small">'+(p.league||'')+' • '+new Date(p.timeIso).toLocaleString()+'</div><b>Prediction: '+p.tip+'</b><div class="small">Analysis: last 5 games average '+p.avg+' goals</div></div>';
+}).join('');
+}
+async function loadPred(){
+var tds=dsPlus(0);
+var el=document.getElementById('predList');
+var stored=null;
+try{stored=JSON.parse(localStorage.getItem('pred_'+tds)||'null');}catch(e){}
+if(stored&&stored.picks&&stored.picks.length){
+renderPred(stored.picks);
+return;
+}
+var now=Date.now();
+var today=await getGamesForDs(tds);
+var pool=[];
+today.forEach(function(e){if(evTime(e).getTime()>now){e._ds=tds;pool.push(e);}});
+if(pool.length<3){
+var tomds=dsPlus(1);
+var tom=await getGamesForDs(tomds);
+tom.forEach(function(e){if(evTime(e).getTime()>now){e._ds=tomds;pool.push(e);}});
+}
+pool.sort(function(a,b){return evTime(a)-evTime(b);});
+if(!pool.length){
+el.innerHTML='No games today for predictions. Check Coming Games on Live page.';
+return;
+}
+var sel=pool.slice(0,3);
+var picks=[];
+for(var i=0;i<sel.length;i++){
+var m=sel[i];
+var res=await calcTip(m);
+picks.push({idEvent:m.idEvent,home:m.strHomeTeam,away:m.strAwayTeam,homeBadge:m.strHomeTeamBadge||'',awayBadge:m.strAwayTeamBadge||'',league:m.strLeague,timeIso:evTime(m).toISOString(),gameDate:m._ds||tds,tip:res.tip,avg:res.avg});
+}
+try{localStorage.setItem('pred_'+tds,JSON.stringify({date:tds,picks:picks}));}catch(e){}
+renderPred(picks);
+}
+function openPred(){
+var codes=['K7B9X2','M4P8L1','Z9Q3W5','R6T2Y8','H5N1K4'];
+var entered=document.getElementById('codeInput').value.trim().toUpperCase();
+var msg=document.getElementById('codeMsg');
+if(codes.indexOf(entered)>-1){
+document.getElementById('predList').style.filter='none';
+msg.innerHTML='<b style="color:green">Correct! Predictions opened</b>';
+}else{
+msg.innerHTML='<b style="color:red">Wrong code. Ask owner on WhatsApp</b>';
+}
+}
+
+function likeNews(id){
+var L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+var liked=JSON.parse(localStorage.getItem('newsLiked')||'{}');
+if(liked[id])return;
+liked[id]=1;L[id]=(L[id]||0)+1;
+localStorage.setItem('newsLikes',JSON.stringify(L));
+localStorage.setItem('newsLiked',JSON.stringify(liked));
+var e=document.getElementById('lc-'+id);if(e)e.textContent=L[id];
+}
+async function loadNews(){
+try{
+var r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=10');
+var d=await r.json();
+var L=JSON.parse(localStorage.getItem('newsLikes')||'{}');
+var h='';
+(d.articles||[]).forEach(function(a){
+var id=a.headline.replace(/[^a-zA-Z0-9]/g,'').slice(0,40);
+h+='<div class="card">'+(a.images&&a.images[0]?'<img src="'+a.images[0].url+'" style="width:100%;border-radius:10px"><br>':'')+'<b style="color:green">'+a.headline+'</b><br>'+(a.description||'')+'<br><button onclick="likeNews(\''+id+'\')" style="background:#e91e63;color:#fff;border:0;padding:8px 14px;border-radius:20px;margin-top:8px">❤️ Like <span id="lc-'+id+'">'+(L[id]||0)+'</span></button></div>';
+});
+document.getElementById('newsList').innerHTML=h||'No news';
+if(d.articles&&d.articles[0]){
+var p=document.createElement('div');p.id='newsAlert';
+p.style.cssText='position:fixed;left:10px;right:10px;bottom:70px;background:#ff9800;color:#fff;padding:14px;border-radius:12px;z-index:9999';
+p.innerHTML='<b>🔔 New News!</b><br>'+d.articles[0].headline+'<br><button onclick="document.getElementById(\'newsAlert\').remove()" style="margin-top:8px;background:#fff;border:0;padding:6px 12px;border-radius:10px">Close</button>';
+document.body.appendChild(p);
+setTimeout(function(){if(p.parentNode)p.remove();},8000);
+}
+}catch(e){document.getElementById('newsList').innerHTML='News failed to load';}
+}
+
+async function shareApp(){
+var data={title:'LectLive Score',text:'🔥 Lecturer App - Live football, predictions and news! Join us!',url:SHARE_URL};
+if(navigator.share){
+try{await navigator.share(data);return;}catch(e){if(e.name==='AbortError')return;}
+}
+window.open('https://wa.me/?text='+encodeURIComponent(data.text+' '+data.url));
+}
+
+function parseJwt(t){
+var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+return JSON.parse(decodeURIComponent(atob(p).split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2);}).join('')));
+}
+function googleSignIn(){
+if(!GOOGLE_CLIENT_ID||!window.google||!google.accounts){
+var n=prompt('Enter your name');
+if(n){localStorage.setItem('user',n);document.getElementById('userInfo').textContent='Welcome '+n;alert('Welcome '+n+' ✅');}
+return;
+}
+google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:function(r){
+try{
+var u=parseJwt(r.credential);
+localStorage.setItem('user',u.name||'');
+localStorage.setItem('email',u.email||'');
+document.getElementById('userInfo').textContent='Welcome '+(u.name||u.email);
+alert('Welcome '+(u.name||u.email)+' ✅');
+}catch(e){alert('Sign in failed, try again');}
+}});
+google.accounts.id.prompt();
+}
+
+async function enableNotifications(){
+if(!('Notification' in window)){alert('Not supported on this phone/browser');return;}
+var p=await Notification.requestPermission();
+if(p==='granted'){
+alert('Notifications ON ✅');
+try{new Notification('🔔 Lecturer App',{body:'Notifications ON! You will get match alerts ⚽'});}catch(e){}
+}else{
+alert('Denied ❌ You can allow it in phone Settings > Apps > Chrome or LectLive > Notifications');
+}
+}
+
+async function sendContact(){
+var name=document.getElementById('cName').value.trim();
+var email=document.getElementById('cEmail').value.trim();
+var msg=document.getElementById('cMsg').value.trim();
+var out=document.getElementById('cMsg2');
+if(!name||!email||!msg){out.textContent='Please fill name, email and message';return;}
+out.textContent='Sending...';
+try{
+var r=await fetch('https://formsubmit.co/ajax/lecturer815@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:name,email:email,message:msg})});
+if(!r.ok)throw 0;
+out.innerHTML='<b style="color:green">Message sent ✅ Thank you '+name+'</b>';
+document.getElementById('cName').value='';document.getElementById('cEmail').value='';document.getElementById('cMsg').value='';
+}catch(e){
+var wa='https://wa.me/256755221177?text='+encodeURIComponent('Hello, I am '+name+' ('+email+'): '+msg);
+out.innerHTML='Gmail form not activated yet. Owner: open lecturer815@gmail.com and click Activate in FormSubmit email. <a href="'+wa+'" target="_blank"><b>Send on WhatsApp now</b></a>';
+}
+}
+
+if(localStorage.getItem('darkMode')==='on'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️ Light';}
+var savedUser=localStorage.getItem('user');
+if(savedUser)document.getElementById('userInfo').textContent='Welcome '+savedUser;
+
+refreshLive();
+loadComing();
+loadYesterday();
+loadWon();
+loadPred();
+loadNews();
+setInterval(refreshLive,20000);
+setInterval(loadComing,60000);
+setInterval(function(){loadYesterday();loadWon();},60000);
+</script>
+
+<script>
+(function(){
+var busy=false,firstDone=false;
+var LEAGUES=[
+{slug:'eng.1',name:'Premier League'},
+{slug:'eng.2',name:'Championship'},
+{slug:'ita.1',name:'Italian Serie A'},
+{slug:'esp.1',name:'Spanish La Liga'},
+{slug:'ger.1',name:'German Bundesliga'},
+{slug:'fra.1',name:'French Ligue 1'},
+{slug:'uefa.champions',name:'Champions League'},
+{slug:'uefa.europa',name:'Europa League'},
+{slug:'eng.fa',name:'FA Cup'},
+{slug:'ned.1',name:'Eredivisie'}
+];
+function teamHtml(c){
+var t=c.team||{};
+var logo=t.logo||'';
+var name=t.displayName||t.shortDisplayName||t.name||'?';
+return (logo?'<img src="'+logo+'" onerror="this.style.display=\'none\'"> ':'')+name;
+}
+function renderEspn(live,finished){
+var el=document.getElementById('liveList');
+if(!el)return;
+if(!live.length&&!finished.length){if(!firstDone)el.innerHTML='No live matches at the moment. Upcoming games are below 👇';return;}
+firstDone=true;
+function groupHtml(list,isFt){
+var groups={},order=[];
+list.forEach(function(g){if(!groups[g.league]){groups[g.league]=[];order.push(g.league);}groups[g.league].push(g);});
+return order.map(function(k){
+return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(g){
+var col=isFt?'#888':'red';
+var t=isFt?'FT':g.clock;
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+g.homeHtml+'<br>'+g.awayHtml+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+g.homeScore+'<br>'+g.awayScore+'</div></div>';
+}).join('');
+}).join('');
+}
+var html='';
+if(live.length)html+=groupHtml(live,false);
+if(finished.length)html+=groupHtml(finished,true);
+el.innerHTML=html;
+}
+async function fetchLeague(lg){
+try{
+var r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg.slug+'/scoreboard');
+var d=await r.json();
+var out={live:[],finished:[]};
+(d.events||[]).forEach(function(e){
+try{
+var comp=(e.competitions&&e.competitions[0])||{};
+var comps=comp.competitors||[];
+var home=null,away=null;
+comps.forEach(function(c){if(c.homeAway==='home')home=c;else if(c.homeAway==='away')away=c;});
+if(!home||!away)return;
+var st=(e.status&&e.status.type&&e.status.type.name)||'';
+var clock=(e.status&&e.status.displayClock)||(e.status&&e.status.type&&e.status.type.shortDetail)||'LIVE';
+var g={league:lg.name,clock:clock,homeHtml:teamHtml(home),awayHtml:teamHtml(away),homeScore:(home.score==null?'0':home.score),awayScore:(away.score==null?'0':away.score)};
+if(st==='STATUS_IN_PROGRESS')out.live.push(g);
+else if(st==='STATUS_FINAL')out.finished.push(g);
+}catch(err){}
+});
+return out;
+}catch(err){return {live:[],finished:[]};}
+}
+async function updateEspn(){
+if(busy)return;
+busy=true;
+try{
+var results=await Promise.all(LEAGUES.map(fetchLeague));
+var live=[],finished=[];
+results.forEach(function(r){live=live.concat(r.live);finished=finished.concat(r.finished);});
+renderEspn(live,finished);
+}catch(e){}
+busy=false;
+}
+updateEspn();
+setInterval(updateEspn,15000);
+})();
+</script>
+
+<script>
+(function(){
+try{
+var P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;
+if(!P)return;
+P.initialize({initializeForTesting:true}).then(function(){
+return P.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'BANNER',position:'BOTTOM_CENTER',margin:56});
+}).catch(function(){});
+}catch(e){}
+})();
+</script>
+</body>
+</html>
