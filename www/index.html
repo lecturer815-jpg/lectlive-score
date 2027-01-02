@@ -13,10 +13,13 @@ body.dark{background:#121212;color:#eee}
 body.dark .card{background:#1e1e1e;color:#eee;border-color:#333}
 body.dark h2{background:#121212;color:#eee}
 header{display:flex;justify-content:space-between;align-items:center;padding:15px 0}
-h1{margin:0;font-size:22px}h2{background:#fff;color:#111;padding:6px 0}button{cursor:pointer}
+h1{margin:0;font-size:22px}
+h2{background:#fff;color:#111;padding:6px 0}
+button{cursor:pointer}
 #darkBtn{padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:#eee}
 body.dark #darkBtn{background:#333;color:#fff}
-.page{display:none}.page.active{display:block}
+.page{display:none}
+.page.active{display:block}
 .card{border:1px solid #ddd;border-radius:12px;padding:15px;margin:10px 0;background:#f9f9f9}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;z-index:9998}
 body.dark nav{background:#1e1e1e;border-top:1px solid #333}
@@ -34,12 +37,16 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 </head>
 <body>
 <center><img src="IMG-20261231-WA5492.jpg" style="width:140px;height:140px;object-fit:contain;border-radius:20px;margin-top:10px"></center>
-<header><h1>⚽ LectLive Score</h1><button id="darkBtn" onclick="toggleDark()">🌙 Dark</button></header>
+<header>
+<h1>⚽ LectLive Score</h1>
+<button id="darkBtn" onclick="toggleDark()">🌙 Dark</button>
+</header>
 
 <div id="live" class="page active">
 <input id="searchInput" placeholder="🔍 Search team... e.g. Everton">
 <h2>🔴 Live Match Updates</h2>
 <div id="liveList" class="card">Loading live...</div>
+<noscript><div class="card">Enable JavaScript to see live scores.</div></noscript>
 <h3>⏳ Upcoming Games</h3>
 <div id="upcomingList" class="card">Loading upcoming...</div>
 <h3>📅 Coming Games</h3>
@@ -48,7 +55,7 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <h3>Yesterday's Results - Free</h3>
 <div id="yesterdayList" class="card">Loading yesterday...</div>
 <button id="showAllYBtn" class="bigbtn">Show All Yesterday</button>
-<div class="card">Goal alert: Fast check every 15 seconds</div>
+<div class="card">Goal alert: Fast check every 20 seconds, minute ticks every 1 second</div>
 </div>
 
 <div id="pred" class="page">
@@ -58,11 +65,15 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <p style="text-align:center"><b>Today's ticket is below. Pay to open it.</b></p>
 <div id="predList" class="card" style="filter:blur(5px)">Loading predictions...</div>
 <div class="card">
-<div class="lock">🔒</div><p><b>Locked. Pay first.</b></p><p><b>How to pay:</b></p>
+<div class="lock">🔒</div>
+<p><b>Locked. Pay first.</b></p>
+<p><b>How to pay:</b></p>
 <p>1. First inbox me on WhatsApp Airtel <b>0755221177</b> before you send money, for quick attention. If I am offline, wait for my reply first.</p>
 <p>2. MTN: Dial *165#, pay to <b>0789141041</b><br>Name: <b>Lukenge</b></p>
 <p>OR Airtel: Dial *185#, pay to <b>0755221177</b><br>Name: <b>Takwana Muhammed</b></p>
-<p>3. Send screenshot on WhatsApp to Airtel <b>0755221177</b></p><p>4. Wait for my verification</p><p>5. I will send you a code to open predictions</p>
+<p>3. Send screenshot on WhatsApp to Airtel <b>0755221177</b></p>
+<p>4. Wait for my verification</p>
+<p>5. I will send you a code to open predictions</p>
 <p><b>Enter your code:</b></p>
 <input id="codeInput" placeholder="Enter code here" style="text-align:center"><br><br>
 <button onclick="openPred()" style="width:90%;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px">Open Predictions</button>
@@ -71,18 +82,30 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <div class="card">AdMob Ads here - Google pays me</div>
 </div>
 
-<div id="news" class="page"><h2>📰 News</h2><div id="newsList" class="card">Loading news...</div></div>
+<div id="news" class="page">
+<h2>📰 News</h2>
+<div id="newsList" class="card">Loading news...</div>
+</div>
 
 <div id="account" class="page">
 <h2>👤 My Account</h2>
 <div id="gBtn"></div>
 <button id="shareBtn" style="width:100%;padding:16px;font-size:18px;border-radius:10px;background:#25D366;color:white;border:none;margin-top:10px">📤 Share App</button>
-<div class="card"><b>✉️ Contact Me</b><br><br>
-<input id="cName" placeholder="Your name"><input id="cEmail" placeholder="Your email"><textarea id="cMsg" placeholder="Write message..."></textarea>
-<button onclick="sendContact()" style="width:90%;padding:12px;background:#007bff;color:white;border:none;border-radius:10px">Send to lecturer815@gmail.com</button></div>
+<div class="card">
+<b>✉️ Contact Me</b><br><br>
+<input id="cName" placeholder="Your name">
+<input id="cEmail" placeholder="Your email">
+<textarea id="cMsg" placeholder="Write message..."></textarea>
+<button onclick="sendContact()" style="width:90%;padding:12px;background:#007bff;color:white;border:none;border-radius:10px">Send to lecturer815@gmail.com</button>
+</div>
 <button style="width:100%;padding:12px;font-size:16px;margin-top:10px;background:#eee;border:none;border-radius:10px" onclick="document.getElementById('priv').style.display=document.getElementById('priv').style.display=='block'?'none':'block'">🔒 Privacy Policy</button>
 <div id="priv" style="display:none;padding:15px;background:#f9f9f9;border-radius:10px;margin-top:10px;font-size:14px;text-align:left"><b>Privacy Policy</b><br><br>We respect your privacy. This app stores your name only on your phone. We do not collect, sell or share your personal data. Football data is from public APIs. If you have questions, contact us in the app.</div>
-<div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6"><div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div><div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div><div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information &amp; business</div><div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div></div>
+<div style="margin-top:15px;padding:20px 15px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:15px;text-align:center;line-height:1.6">
+<div style="font-size:18px;font-weight:bold">👨‍💻 Created by Kiggundu Abdul Latif</div>
+<div style="font-size:16px;opacity:0.95">Lect Tech Solutions</div>
+<div style="font-size:14px;margin-top:8px">📧 Contact: <a href="mailto:lecturer815@gmail.com" style="color:#FFD700;text-decoration:none;font-weight:bold">lecturer815@gmail.com</a><br>For more information &amp; business</div>
+<div style="font-size:12px;margin-top:12px;opacity:0.85;border-top:1px solid rgba(255,255,255,0.3);padding-top:10px">©️ 2026 Lect Tech Solutions. All Rights Reserved.</div>
+</div>
 <button id="notifBtn" style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#FF9800;color:white;border:none;border-radius:10px">🔔 Enable Notifications</button>
 <div class="card">Dark mode switching is on top 🌙</div>
 </div>
@@ -93,7 +116,20 @@ body.dark #searchInput{background:#1e1e1e;color:#eee}
 <button onclick="showPage('news',this)">📰 News</button>
 <button onclick="showPage('account',this)">👤 Account</button>
 </nav>
+
 <script src="admob-main.js"></script>
 <script src="app.js"></script>
+<script>
+setTimeout(function(){
+  var e = document.getElementById('liveList');
+  if(e && e.textContent.indexOf('Loading live') > -1){
+    if(window._lectLiveStarted){
+      e.innerHTML = 'Scores are taking too long. Check internet. <button onclick="location.reload()">Tap to Refresh</button>';
+    } else {
+      e.innerHTML = 'app.js did not load. Rebuild APK and check www files.';
+    }
+  }
+}, 12000);
+</script>
 </body>
 </html>
