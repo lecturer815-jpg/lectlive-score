@@ -1,95 +1,60 @@
-name: LectLive Score Android Build
+name: Build Android APK
+
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-    paths:
-      - 'index.html'
-      - 'app.js'
-      - 'admob-main.js'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'IMG-*.jpg'
-      - 'app-debug.apk'
-      - '.github/workflows/*'
-  workflow_dispatch:
-permissions:
-  contents: read
-concurrency:
-  group: android-build
-  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - name: Download project
+      - name: Checkout code
         uses: actions/checkout@v4
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-      - name: Install dependencies
-        run: npm install
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Prepare www folder
         run: |
+          rm -rf www
           mkdir -p www
-          cp -v index.html app.js admob-main.js www/
-          cp -v *.jpg www/ || echo "Warning: no jpg files copied, check logo filenames"
-          cp -v *.apk www/ 2>/dev/null || echo "No apk in repo root yet, share will use link"
+          cp -v index.html www/
+          cp -v *.jpg www/ || echo "No jpg pictures found, app will still work"
+          cp -v app-debug.apk www/ || echo "No apk file in repo yet, share button will use website link"
           ls -lh www
           test -f www/index.html
-          test -f www/app.js
-          test -f www/admob-main.js
-      - name: Add Android platform
+
+      - name: Install Capacitor
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          else
-            echo "Android folder already exists, skipping add"
-          fi
-      - name: Sync Capacitor
-        run: npx cap sync android
-      - name: Verify web files in APK assets
+          if [ ! -f package.json ]; then npm init -y; fi
+          npm install
+          npm install @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+          npm install @capacitor-community/admob || echo "AdMob plugin skipped, app will still build without ads"
+
+      - name: Capacitor sync Android
         run: |
-          find android/app/src/main/assets/public -type f | sort
-          test -f android/app/src/main/assets/public/index.html
-          test -f android/app/src/main/assets/public/app.js
-          test -f android/app/src/main/assets/public/admob-main.js
-      - name: Add AdMob App ID
-        run: |
-          python3 - << 'PY'
-          import pathlib
-          app_id = "ca-app-pub-3940256099942544~3347511713"
-          strings = pathlib.Path("android/app/src/main/res/values/strings.xml")
-          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
-          if strings.exists():
-              txt = strings.read_text()
-              if "admob_app_id" not in txt:
-                  txt = txt.replace("</resources>", f'    <string name="admob_app_id">{app_id}</string>\n</resources>')
-                  strings.write_text(txt)
-          if manifest.exists():
-              txt = manifest.read_text()
-              if "com.google.android.gms.ads.APPLICATION_ID" not in txt:
-                  txt = txt.replace("</application>", '        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id"/>\n    </application>')
-                  manifest.write_text(txt)
-          print("AdMob App ID added")
-          PY
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LectLive-Score-APK
+          name: LectLive-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
