@@ -10,7 +10,9 @@ on:
       - 'capacitor.config.json'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/android.yml'
+      - 'IMG-*.jpg'
+      - 'app-debug.apk'
+      - '.github/workflows/*'
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,10 +41,13 @@ jobs:
       - name: Prepare www folder
         run: |
           mkdir -p www
-          cp -f index.html app.js admob-main.js www/ 2>/dev/null || true
-          cp -f *.jpg www/ 2>/dev/null || true
-          ls -la www
+          cp -v index.html app.js admob-main.js www/
+          cp -v *.jpg www/ || echo "Warning: no jpg files copied, check logo filenames"
+          cp -v *.apk www/ 2>/dev/null || echo "No apk in repo root yet, share will use link"
+          ls -lh www
           test -f www/index.html
+          test -f www/app.js
+          test -f www/admob-main.js
       - name: Add Android platform
         run: |
           if [ ! -d "android" ]; then
@@ -52,6 +57,12 @@ jobs:
           fi
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Verify web files in APK assets
+        run: |
+          find android/app/src/main/assets/public -type f | sort
+          test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/app.js
+          test -f android/app/src/main/assets/public/admob-main.js
       - name: Add AdMob App ID
         run: |
           python3 - << 'PY'
