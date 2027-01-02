@@ -49,9 +49,6 @@ body.dark .showBtn{background:#eee;color:#111}
 <div id="live" class="page active">
 <h2>🔴 Live Match Updates</h2>
 <div id="liveList" class="card">Loading live...</div>
-<h3>📅 Today's Games</h3>
-<div id="todayList" class="card">Loading today games...</div>
-<button id="todayBtn" class="showBtn" onclick="showMore('todayList',this)" style="display:none">Show All</button>
 <h3>⏳ Upcoming Matches (24h)</h3>
 <div id="upcomingList" class="card">Loading upcoming...</div>
 <button id="upcomingBtn" class="showBtn" onclick="showMore('upcomingList',this)" style="display:none">Show All</button>
@@ -142,6 +139,18 @@ if(!e.strStatus||e.strStatus==='NS')return evTime(e).toLocaleString();
 if(e.strStatus==='FT'||e.strStatus==='AET'||e.strStatus==='PEN')return 'FT';
 return e.strProgress||e.strStatus;
 }
+function liveTime(e){
+var p=(e.strProgress||'').toString().trim();
+var s=(e.strStatus||'').toString().trim();
+if(p&&p!=='0'){
+if(p.indexOf("'")>-1)return p;
+if(isNaN(p))return p;
+return p+"'";
+}
+if(s==='HT')return 'HT';
+if(s)return s;
+return 'LIVE';
+}
 function dedupe(arr){var seen={};return arr.filter(function(e){if(!e.idEvent||seen[e.idEvent])return false;seen[e.idEvent]=1;return true;});}
 
 async function fetchLeagueDay(id,ds){
@@ -160,7 +169,27 @@ var all=[];
 for(var i=0;i<LEAGUE_IDS.length;i++){all=all.concat(await fetchLeagueDay(LEAGUE_IDS[i],ds));}
 all=dedupe(all);
 all.sort(function(a,b){return evTime(a)-evTime(b);});
-dsCache[ds]={time:now,data:all};
+dsCache[ds]={time:now,data:[STRIPPED]
+return all;
+}
+async function getAllLiveGames(){
+var all=[];
+try{
+var r=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?s=Soccer');
+var d=await r.json();
+if(d.events)all=all.concat(d.events);
+}catch(e){}
+for(var i=0;i<LEAGUE_IDS.length;i++){
+try{
+var r2=await fetch('https://www.thesportsdb.com/api/v1/json/123/livescore.php?l='+LEAGUE_IDS[i]);
+var d2=await r2.json();
+if(d2.events)all=all.concat(d2.events);
+}catch(e2){}
+}
+all=dedupe(all).filter(function(e){
+return hasScore(e)&&e.strStatus&&['NS','FT','AET','PEN','PST','CANC'].indexOf(e.strStatus)===-1;
+});
+all.sort(function(a,b){return (a.strLeague||'').localeCompare(b.strLeague||'');});
 return all;
 }
 
@@ -246,17 +275,25 @@ prevScore[k]=sc;
 async function refreshLive(){
 var now=Date.now();
 var today=await getGamesForDs(dsPlus(0));
-var live=today.filter(isLive);
+var live=await getAllLiveGames();
+if(!live.length)live=today.filter(isLive);
 var liveEl=document.getElementById('liveList');
 if(live.length){
-liveEl.innerHTML=live.map(function(e){
-return '<div class="match"><div style="color:red;font-weight:bold;font-size:20px">LIVE '+e.intHomeScore+' - '+e.intAwayScore+' • '+statusText(e)+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+'</div></div>';
+var groups={},order=[];
+live.forEach(function(e){
+var k=e.strLeague||'Other Leagues';
+if(!groups[k]){groups[k]=[];order.push(k);}
+groups[k].push(e);
+});
+liveEl.innerHTML=order.map(function(k){
+return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(e){
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:red;font-weight:bold;min-width:54px">'+liveTime(e)+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
+}).join('');
 }).join('');
 }else{
-liveEl.innerHTML='No live matches at the moment. All today games are below 👇';
+liveEl.innerHTML='No live matches at the moment. Upcoming games are below 👇';
 }
 notifyLive(live);
-renderList('todayList','todayBtn',today,gameHtml,'No games found today in top leagues');
 var tom=await getGamesForDs(dsPlus(1));
 var up=today.concat(tom).filter(function(e){
 var t=evTime(e).getTime();
@@ -267,10 +304,11 @@ upd();
 }
 
 async function loadComing(){
+var now=Date.now();
 var tom=await getGamesForDs(dsPlus(1));
 var dayAfter=await getGamesForDs(dsPlus(2));
-var all=tom.concat(dayAfter);
-renderList('comingList','comingBtn',all,comingHtml,'No games tomorrow and day after in top leagues');
+var all=tom.concat(dayAfter).filter(function(e){return evTime(e).getTime()>now+86400000;});
+renderList('comingList','comingBtn',all,comingHtml,'No coming games after 24 hours. Check Upcoming above');
 }
 
 async function loadYesterday(){
