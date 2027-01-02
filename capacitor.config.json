@@ -1,1 +1,9 @@
 
+{
+  "appId": "com.lecttech.lectlive",
+  "appName": "LectLive Score",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
