@@ -139,6 +139,11 @@ if(!e.strStatus||e.strStatus==='NS')return evTime(e).toLocaleString();
 if(e.strStatus==='FT'||e.strStatus==='AET'||e.strStatus==='PEN')return 'FT';
 return e.strProgress||e.strStatus;
 }
+function liveTime(e){
+var p=e.strProgress||e.strStatus||'LIVE';
+if(!isNaN(p))return p+String.fromCharCode(39);
+return p;
+}
 function dedupe(arr){var seen={};return arr.filter(function(e){if(!e.idEvent||seen[e.idEvent])return false;seen[e.idEvent]=1;return true;});}
 
 async function fetchLeagueDay(id,ds){
@@ -240,18 +245,34 @@ prevScore[k]=sc;
 });
 }
 
+function renderLiveBox(live,finished){
+var liveEl=document.getElementById('liveList');
+if(!live.length&&!finished.length){
+liveEl.innerHTML='No live matches at the moment. Upcoming games are below 👇';
+return;
+}
+function groupHtml(list,isFt){
+var groups={},order=[];
+list.forEach(function(e){var k=e.strLeague||'Other Leagues';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(e);});
+return order.map(function(k){
+return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(e){
+var col=isFt?'#888':'red';
+var t=isFt?'FT':liveTime(e);
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
+}).join('');
+}).join('');
+}
+var html='';
+if(live.length)html+=groupHtml(live,false);
+if(finished.length)html+=groupHtml(finished,true);
+liveEl.innerHTML=html;
+}
 async function refreshLive(){
 var now=Date.now();
 var today=await getGamesForDs(dsPlus(0));
 var live=today.filter(isLive);
-var liveEl=document.getElementById('liveList');
-if(live.length){
-liveEl.innerHTML=live.map(function(e){
-return '<div class="match"><div style="color:red;font-weight:bold;font-size:20px">LIVE '+e.intHomeScore+' - '+e.intAwayScore+' • '+statusText(e)+'</div>'+teamsHtml(e)+'<div class="small">'+e.strLeague+'</div></div>';
-}).join('');
-}else{
-liveEl.innerHTML='No live matches at the moment. Upcoming games are below 👇';
-}
+var finished=today.filter(function(e){return hasScore(e)&&!isLive(e)&&e.strStatus&&['FT','AET','PEN'].indexOf(e.strStatus)>-1;});
+renderLiveBox(live,finished);
 notifyLive(live);
 var tom=await getGamesForDs(dsPlus(1));
 var up=today.concat(tom).filter(function(e){
@@ -502,14 +523,23 @@ return p;
 }
 function renderAll(list){
 try{
+var live=list.filter(function(e){return isLive(e);});
+var ft=list.filter(function(e){return !isLive(e);});
+function groupHtml(list2,isFt){
 var groups={},order=[];
-list.forEach(function(e){var k=e.strLeague||'Other Leagues';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(e);});
-var html=order.map(function(k){
+list2.forEach(function(e){var k=e.strLeague||'Other Leagues';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(e);});
+return order.map(function(k){
 return '<div style="text-align:left;font-weight:bold;margin:14px 0 2px">🏆 '+k+'</div>'+groups[k].map(function(e){
-return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:red;font-weight:bold;min-width:54px">'+lt(e)+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
+var col=isFt?'#888':'red';
+var t=isFt?'FT':lt(e);
+return '<div class="match" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><div style="color:'+col+';font-weight:bold;min-width:54px">'+t+'</div><div style="flex:1">'+badge(e,'h')+e.strHomeTeam+'<br>'+badge(e,'a')+e.strAwayTeam+'</div><div style="font-weight:bold;font-size:18px;text-align:right;min-width:34px">'+e.intHomeScore+'<br>'+e.intAwayScore+'</div></div>';
 }).join('');
 }).join('');
-document.getElementById('liveList').innerHTML=html;
+}
+var html='';
+if(live.length)html+=groupHtml(live,false);
+if(ft.length)html+=groupHtml(ft,true);
+if(html)document.getElementById('liveList').innerHTML=html;
 }catch(e){}
 }
 async function updateAllLive(){
@@ -525,8 +555,12 @@ var d=await Promise.race([fetch(urls[i]).then(function(r){return r.json();}),new
 if(d&&d.events)all=all.concat(d.events);
 }catch(e){}
 }
-all=dedupe(all).filter(function(e){return isLive(e);});
-all.sort(function(a,b){return (a.strLeague||'').localeCompare(b.strLeague||'');});
+all=dedupe(all).filter(function(e){return hasScore(e)&&e.strStatus&&['NS','PST','CANC'].indexOf(e.strStatus)===-1;});
+all.sort(function(a,b){
+var al=isLive(a)?0:1,bl=isLive(b)?0:1;
+if(al!==bl)return al-bl;
+return (a.strLeague||'').localeCompare(b.strLeague||'');
+});
 if(all.length)renderAll(all);
 }catch(e){}
 busy=false;
